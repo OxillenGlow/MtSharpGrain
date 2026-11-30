@@ -26,7 +26,7 @@ public class ChunkMeshBuilder {
     private static final ColorRGBA FALLBACK_SPECULAR = ColorRGBA.Black;
     private static final float     FALLBACK_SHININESS = 0f;
 
-    public static Spatial build(ChunkPos pos, BufferedChunk chunk, AssetManager assetManager) {
+    public static Spatial build(ChunkPos pos, BufferedChunk chunk, WorldAccess world, AssetManager assetManager) {
         int X = pos.getX();
         int Y = pos.getY();
         int Z = pos.getZ();
@@ -43,14 +43,14 @@ public class ChunkMeshBuilder {
                     if (BlockRegistry.isAir(block)) continue;
 
                     // Face-culling and smoothing: only emit faces adjacent to transparent space and mesh naturally disconnects from air blocks.
-                    boolean px = isAir(chunk, x + 1, y, z);
-                    boolean nx = isAir(chunk, x - 1, y, z);
-                    boolean py = isAir(chunk, x, y + 1, z);
-                    boolean ny = isAir(chunk, x, y - 1, z);
-                    boolean pz = isAir(chunk, x, y, z + 1);
-                    boolean nz = isAir(chunk, x, y, z - 1);
+                    boolean px = isAir(world, chunk, X, Y, Z, x + 1, y, z);
+                    boolean nx = isAir(world, chunk, X, Y, Z, x - 1, y, z);
+                    boolean py = isAir(world, chunk, X, Y, Z, x, y + 1, z);
+                    boolean ny = isAir(world, chunk, X, Y, Z, x, y - 1, z);
+                    boolean pz = isAir(world, chunk, X, Y, Z, x, y, z + 1);
+                    boolean nz = isAir(world, chunk, X, Y, Z, x, y, z - 1);
 
-                    if (!px && !nx && !py && !ny && !pz && !nz && !(x == 15) && !(y == 15) && !(z == 15) && !(x == 0) && !(y == 0) && !(z == 0) ) {
+                    if (!px && !nx && !py && !ny && !pz && !nz) {
                         continue;
                     }
 
@@ -97,7 +97,7 @@ public class ChunkMeshBuilder {
         return root;
     }
 
-    // —— Geometry helper ————————————————————————————————————————
+    // —— Geometry helper ——————————————————————————————————————————
 
     /**
      * Builds the {@link Geometry} for one block according to its
@@ -218,7 +218,7 @@ public class ChunkMeshBuilder {
         }
     }
 
-    // —— Material helper ————————————————————————————————————————
+    // —— Material helper ——————————————————————————————————————————
 
     /**
      * Builds a {@code Lighting.j3md} material for the given block ID.
@@ -268,18 +268,19 @@ public class ChunkMeshBuilder {
         return mat;
     }
 
-    // —— Face-visibility helper ————————————————————————————————————
+    // —— Face-visibility helper ———————————————————————————————————————
 
     /**
      * Returns true when the neighbouring position is transparent,
      * meaning the face between the two blocks should be rendered.
-     * Out-of-bounds positions (chunk edges) always return false.
+     * Positions outside this chunk are resolved with {@link WorldAccess#getBlockAt}.
      */
-    private static boolean isAir(BufferedChunk chunk, int x, int y, int z) {
-        if (x < 0 || x >= 16 || y < 0 || y >= 16 || z < 0 || z >= 16) {
-            return false;
+    private static boolean isAir(WorldAccess world, BufferedChunk chunk,
+                                 int cx, int cy, int cz, int x, int y, int z) {
+        if (x >= 0 && x < 16 && y >= 0 && y < 16 && z >= 0 && z < 16) {
+            return BlockRegistry.isAir(chunk.get(x, y, z));
         }
-        return BlockRegistry.isAir(chunk.get(x, y, z));
+        return BlockRegistry.isAir(world.getBlockAt((cx << 4) + x, (cy << 4) + y, (cz << 4) + z));
     }
 
     /** @return True if this block's diffuse alpha is less than fully opaque (e.g. Glass). */

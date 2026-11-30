@@ -144,7 +144,7 @@ public final class RenderManager {
                 try {
                     dirtySet.remove(pos);
                     pendingChunks.add(pos);
-                    Spatial newMesh = ChunkMeshBuilder.build(pos, chunk, assetManager);
+                    Spatial newMesh = ChunkMeshBuilder.build(pos, chunk, worldAccess, assetManager);
                     app.enqueue(() -> {
                         if (!renderMap.containsKey(pos)) {
                             pendingChunks.remove(pos);
