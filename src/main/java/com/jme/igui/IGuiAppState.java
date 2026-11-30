@@ -596,7 +596,7 @@ public class IGuiAppState extends BaseAppState implements IGui,ActionListener{
         p.setPosition(x,y);
         p.setWidth(imgW);
         p.setHeight(imgH);
-        p.getMaterial().setColor("Color", this.currentState.imageColor);
+        p.getMaterial().setColor("Color", this.currentState.imageColor.clone());
         root.attachChild(p);
 
         IGuiComponent tx=new IGuiComponent(this);
