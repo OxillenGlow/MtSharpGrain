@@ -768,8 +768,9 @@ unregister method.
 The mesh/cull index is populated from successfully built chunk meshes and
 replaced when a new mesh is attached. Chunk unload dispatches cull callbacks
 from that committed index, rather than scanning every block in the chunk.
-The `cull` event is also sent for a block that is explicitly broken or
-replaced.
+Tracked IDs are reference-counted across packs and released when a pack's
+context closes, so a reload does not leave stale IDs in the index. The `cull`
+event is also sent for a block that is explicitly broken or replaced.
 
 </details>
 
