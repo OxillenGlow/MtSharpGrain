@@ -1138,7 +1138,7 @@ Ws (WebSocket client + host):
 
   Threading: It is highly recomended to use this with a MAIN mod for better performace (takes a few seconds for a mod not on main thread to see anything)
 
-Matrix: Matrix.addNew(name, builderType, propertiesJson) -> int Matrix.addNew(name, builderType, propertiesJson, dr,dg,db,da, sr,sg,sb,sa, shininess) -> int Matrix.getId(name, modPackName) -> Integer|null Matrix.getBlockNameMod(blockId) -> [name, modPack] | null Matrix.getProperties(name, modPackName) -> string Matrix.setValue(x,y,z,key,value) Matrix.getValue(x,y,z,key) -> string|null
+Matrix: Matrix.addNew(name, builderType, propertiesJson) -> int Matrix.addNew(name, builderType, propertiesJson, dr,dg,db,da, sr,sg,sb,sa, shininess) -> int Matrix.getId(name, modPackName) -> Integer|null Matrix.getBlockNameMod(blockId) -> [name, modPack] | null Matrix.getProperties(name, modPackName) -> string Matrix.setValue(x,y,z,key,value) Matrix.getValue(x,y,z,key) -> string|null Matrix.setListener(blockId, event, fn) -> void; events: place, break, mesh, cull, left, right. place/break/mesh/cull callback: fn(x,y,z,blockId); left/right callback: fn(x,y,z,heldBlockId,hasHit). Coordinates are absolute world block coordinates. Callbacks execute on the owning pack's context thread; registrations are cleared when that pack context reloads.
 
 Java (Janino runtime compiler; per-pack permission required, OFF by default):
   Java.compile(source, fullyQualifiedClassName) -> number | null
