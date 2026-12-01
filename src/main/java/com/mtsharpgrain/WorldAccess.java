@@ -200,19 +200,10 @@ public final class WorldAccess {
             }
             
             Thread.ofVirtual().start(() -> {
-                forceSetBlockAt(change.x, change.y, change.z, change.blockId);
-                this.renderManager.onBlockChanged(change.x, change.y, change.z);
+                int previous = forceSetBlockAt(change.x, change.y, change.z, change.blockId);
+                afterBlockWrite(change.x, change.y, change.z, previous, change.blockId);
                 committedChanges.offer(new int[]{change.x, change.y, change.z});
-
-                if (modPackManager != null) {
-                    try {
-                        String ev = (change.blockId == 0) ? "DESTROYED" : "PLACED";
-                        modPackManager.notifyBlockEvent(change.x, change.y, change.z, change.blockId, ev);
-                    } catch (Throwable t) {
-                        System.err.println("[WorldAccess] notifyBlockEvent failed: " + t.getMessage());
-                    }
-                }
-                percent=0;
+                percent = 0;
                 change.result.complete(true);
             });
         }
@@ -331,5 +322,29 @@ public final class WorldAccess {
         var pre = chunk.get(localX, localY, localZ);
         chunk.set(localX, localY, localZ, blockId);
         return pre;
+    }
+
+    /**
+     * Completes the common post-write path for validated and forced edits.
+     * Coordinates are absolute world block coordinates, never camera-relative.
+     */
+    public void afterBlockWrite(int worldX, int worldY, int worldZ, int previousBlockId, int newBlockId) {
+        if (renderManager != null) {
+            renderManager.onBlockChanged(worldX, worldY, worldZ);
+        }
+        if (modPackManager != null) {
+            modPackManager.notifyBlockChange(
+                    worldX, worldY, worldZ, previousBlockId, newBlockId);
+        }
+    }
+
+    /** Called by RenderManager after a chunk's replacement mesh is attached. */
+    public void notifyChunkMeshed(List<ModBlockRef> blocks) {
+        if (modPackManager != null) modPackManager.notifyChunkMeshed(blocks);
+    }
+
+    /** Called by RenderManager when a rendered chunk leaves the active view. */
+    public void notifyChunkCulled(List<ModBlockRef> blocks) {
+        if (modPackManager != null) modPackManager.notifyChunkCulled(blocks);
     }
 }

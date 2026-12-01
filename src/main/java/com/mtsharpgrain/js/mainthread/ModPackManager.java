@@ -25,6 +25,8 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import com.mtsharpgrain.BufferedChunk;
 import com.mtsharpgrain.ChunkPos;
+import com.mtsharpgrain.ModBlockRef;
+import com.mtsharpgrain.ModChunkBlocks;
 import com.mtsharpgrain.node.DynamicBlockRegistry;
 
  /**
@@ -582,27 +584,94 @@ public final class ModPackManager {
         }
     }
 
-    /**
-     * Called when a single block is placed/destroyed in the world. We resolve the
-     * owning mod by registration and schedule a single owner-thread notify.
-     */
-    public void notifyBlockEvent(int worldX, int worldY, int worldZ, int blockId, String event) {
-        if (cachedWorldAccess == null) return;
-        var registry = com.mtsharpgrain.node.DynamicBlockRegistry.getInstance();
+    /** Dispatches Matrix listeners to every enabled pack; each JSModifier selects its owner thread. */
+    private void notifyMatrixBlockEvent(int worldX, int worldY, int worldZ, int blockId, String event) {
+        for (Map.Entry<String, JSModifier> entry : packs.entrySet()) {
+            if (disabledPacks.contains(entry.getKey())) continue;
+            entry.getValue().notifyMatrixBlockEventFromManager(worldX, worldY, worldZ, blockId, event);
+        }
+    }
+
+    private void notifyLegacyBlockEvent(int worldX, int worldY, int worldZ, int blockId, String event) {
+        var registry = DynamicBlockRegistry.getInstance();
         if (registry == null) return;
-        var regOpt = registry.getById(blockId);
-        if (regOpt.isEmpty()) return;
-        var reg = regOpt.get();
-        String packName = reg.modPack();
-        JSModifier modifier = packs.get(packName);
-        ModBridge bridge = bridges.get(packName);
-        if (modifier == null || bridge == null) return;
-        bridge.submitTask(() -> {
-            try {
-                modifier.notifyBlockEventFromManager(worldX, worldY, worldZ, blockId, event);
-            } catch (Throwable t) {
-                System.err.println("[ModPackManager] notifyBlockEvent failed on owner thread: " + t.getMessage());
+        var registration = registry.getById(blockId);
+        if (registration.isEmpty()) return;
+        String owner = registration.get().modPack();
+        JSModifier modifier = packs.get(owner);
+        ModBridge bridge = bridges.get(owner);
+        if (modifier == null || bridge == null || disabledPacks.contains(owner)) return;
+        bridge.submitTask(() -> modifier.notifyBlockEventFromManager(
+                worldX, worldY, worldZ, blockId, event));
+    }
+
+    /**
+     * Called after a world write has committed. The old ID is essential for
+     * break/cull callbacks; the replacement ID is used for place callbacks.
+     */
+    public void notifyBlockChange(int worldX, int worldY, int worldZ, int oldBlockId, int newBlockId) {
+        if (oldBlockId == newBlockId) return;
+
+        if (oldBlockId != 0) {
+            ModChunkBlocks.removeBlock(worldX, worldY, worldZ);
+            notifyMatrixBlockEvent(worldX, worldY, worldZ, oldBlockId, "break");
+            notifyMatrixBlockEvent(worldX, worldY, worldZ, oldBlockId, "cull");
+            notifyLegacyBlockEvent(worldX, worldY, worldZ, oldBlockId, "DESTROYED");
+        }
+        if (newBlockId != 0) {
+            notifyMatrixBlockEvent(worldX, worldY, worldZ, newBlockId, "place");
+            notifyLegacyBlockEvent(worldX, worldY, worldZ, newBlockId, "PLACED");
+        }
+    }
+
+    /** Compatibility entry point for existing callers using legacy event names. */
+    public void notifyBlockEvent(int worldX, int worldY, int worldZ, int blockId, String event) {
+        if (event == null) return;
+        switch (event.toUpperCase(java.util.Locale.ROOT)) {
+            case "PLACED" -> {
+                notifyMatrixBlockEvent(worldX, worldY, worldZ, blockId, "place");
+                notifyLegacyBlockEvent(worldX, worldY, worldZ, blockId, "PLACED");
             }
-        });
+            case "DESTROYED" -> {
+                notifyMatrixBlockEvent(worldX, worldY, worldZ, blockId, "break");
+                notifyMatrixBlockEvent(worldX, worldY, worldZ, blockId, "cull");
+                notifyLegacyBlockEvent(worldX, worldY, worldZ, blockId, "DESTROYED");
+                ModChunkBlocks.removeBlock(worldX, worldY, worldZ);
+            }
+            default -> notifyLegacyBlockEvent(worldX, worldY, worldZ, blockId, event);
+        }
+    }
+
+    public void notifyHandLeft(int blockId, boolean hasHit, int worldX, int worldY, int worldZ) {
+        notifyMatrixHandEvent("left", blockId, hasHit, worldX, worldY, worldZ);
+    }
+
+    public void notifyHandRight(int blockId, boolean hasHit, int worldX, int worldY, int worldZ) {
+        notifyMatrixHandEvent("right", blockId, hasHit, worldX, worldY, worldZ);
+    }
+
+    private void notifyMatrixHandEvent(String event, int blockId, boolean hasHit,
+                                       int worldX, int worldY, int worldZ) {
+        for (Map.Entry<String, JSModifier> entry : packs.entrySet()) {
+            if (disabledPacks.contains(entry.getKey())) continue;
+            entry.getValue().notifyMatrixHandEventFromManager(
+                    event, blockId, hasHit, worldX, worldY, worldZ);
+        }
+    }
+
+    /** Fired only after a newly built chunk mesh has been attached to the scene. */
+    public void notifyChunkMeshed(List<ModBlockRef> blocks) {
+        if (blocks == null || blocks.isEmpty()) return;
+        for (ModBlockRef block : blocks) {
+            notifyMatrixBlockEvent(block.x(), block.y(), block.z(), block.id(), "mesh");
+        }
+    }
+
+    /** Fired for the indexed blocks represented by a chunk that is being unloaded. */
+    public void notifyChunkCulled(List<ModBlockRef> blocks) {
+        if (blocks == null || blocks.isEmpty()) return;
+        for (ModBlockRef block : blocks) {
+            notifyMatrixBlockEvent(block.x(), block.y(), block.z(), block.id(), "cull");
+        }
     }
 }

@@ -43,8 +43,10 @@ public class BlockApi {
     @HostAccess.Export
     public void forceSetBlock(int x, int y, int z, int blockId) {
         engine.post(() -> {
+            int previous = worldAccess.getBlockAt(x, y, z);
             worldAccess.forceSetBlockAt(x, y, z, blockId);
             renderManager.onBlockChanged(x, y, z);
+            worldAccess.afterBlockWrite(x, y, z, previous, blockId);
         });
     }
 

@@ -26,12 +26,20 @@ public class ChunkMeshBuilder {
     private static final ColorRGBA FALLBACK_SPECULAR = ColorRGBA.Black;
     private static final float     FALLBACK_SHININESS = 0f;
 
+    public record BuildResult(Spatial spatial, List<ModBlockRef> watchedBlocks) {}
+
     public static Spatial build(ChunkPos pos, BufferedChunk chunk, WorldAccess world, AssetManager assetManager) {
+        return buildWithTrackedBlocks(pos, chunk, world, assetManager).spatial();
+    }
+
+    public static BuildResult buildWithTrackedBlocks(ChunkPos pos, BufferedChunk chunk,
+                                                      WorldAccess world, AssetManager assetManager) {
         int X = pos.getX();
         int Y = pos.getY();
         int Z = pos.getZ();
         String cnkName = "Ck" + X + "y" + Y + "z" + Z;
 
+        List<ModBlockRef> watchedBlocks = new ArrayList<>();
         Node tempNode = new Node(cnkName);
         Node transparentNode = new Node(cnkName + "T");
         for (int x = 0; x < 16; x++) {
@@ -41,6 +49,10 @@ public class ChunkMeshBuilder {
 
                     // Skip air / reserved IDs
                     if (BlockRegistry.isAir(block)) continue;
+                    if (ModChunkBlocks.tracks(block)) {
+                        watchedBlocks.add(new ModBlockRef(
+                                x + 16 * X, y + 16 * Y, z + 16 * Z, block));
+                    }
 
                     // Face-culling and smoothing: only emit faces adjacent to transparent space and mesh naturally disconnects from air blocks.
                     boolean px = isAir(world, chunk, X, Y, Z, x + 1, y, z);
@@ -88,13 +100,13 @@ public class ChunkMeshBuilder {
         Spatial batched = GeometryBatchFactory.optimize(tempNode);
         if (transparentNode.getQuantity() == 0) {
             batched.setName(cnkName);
-            return batched;
+            return new BuildResult(batched, List.copyOf(watchedBlocks));
         }
         var root = new Node(cnkName);
         batched.setName(cnkName + "B");
         root.attachChild(batched);
         root.attachChild(transparentNode);
-        return root;
+        return new BuildResult(root, List.copyOf(watchedBlocks));
     }
 
     // —— Geometry helper ——————————————————————————————————————————

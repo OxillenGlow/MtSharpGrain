@@ -346,19 +346,17 @@ public class Main extends SimpleApplication {
             AssetConverter.extract("/chunkgen.js", dir.resolve("chunkgen.js").toString());
             AssetConverter.extract("/mods/blocktrailmod.js", dir.resolve("mod/BlockTrail/blocktrailmod.js").toString());
             AssetConverter.extract("/mods/426.js", dir.resolve("mod/GeoHasher/426.js").toString());
-            AssetConverter.extract("/mods/bridge.js", dir.resolve("mod/InstantBridges/bridge.js").toString());
-            AssetConverter.extract("/mods/confetti.js", dir.resolve("mod/ConfettiMAIN/confetti.js").toString());
-            AssetConverter.extract("/mods/teleport.js", dir.resolve("mod/TeleportMeMAIN/teleport.js").toString());
-            AssetConverter.extract("/mods/SurvivalFramework/03_death.js", dir.resolve("mod/SurvivalFramework/death.js").toString());
-            AssetConverter.extract("/mods/SurvivalFramework/05_location.js", dir.resolve("mod/SurvivalFramework/location.js").toString());
-            AssetConverter.extract("/mods/TimerDemo.js", dir.resolve("mod/Timer/TimerDemo.js").toString());
-            AssetConverter.extract("/mods/Delayed.js", dir.resolve("mod/TimerTest2/Delay.js").toString());
+            AssetConverter.extract("/mods/bridge.js", dir.resolve("mod/MakeBridges/bridge.js").toString());
+            AssetConverter.extract("/mods/confetti.js", dir.resolve("mod/Confetti-MAIN/confetti.js").toString());
+            AssetConverter.extract("/mods/teleport.js", dir.resolve("mod/Home-Teleporter/teleport.js").toString());
+            AssetConverter.extract("/mods/SurvivalFramework/03_death.js", dir.resolve("mod/LFT-SurvivalSys/death.js").toString());
+            AssetConverter.extract("/mods/SurvivalFramework/05_location.js", dir.resolve("mod/LFT-SurvivalSys/location.js").toString());
             AssetConverter.extract("/mods/orbs.js", dir.resolve("mod/Lights/orbs.js").toString());
             AssetConverter.extract("/mods/platform.js", dir.resolve("mod/Platforms/platform.js").toString());
-            AssetConverter.extract("/mods/status.js", dir.resolve("mod/LFT-Coordinates/status.js").toString());
+            AssetConverter.extract("/mods/status.js", dir.resolve("mod/LFT-SurvivalSys/status.js").toString());
             AssetConverter.extract("/stuff/start.txt", dir.resolve("start.txt").toString());
             AssetConverter.extract("/stuff/start.png", dir.resolve("start.png").toString());
-            AssetConverter.extract("/mods/nostrFinder.js", dir.resolve("mod/Mtsharpgrain-ChatroomMAIN/nostr.js").toString());
+            AssetConverter.extract("/mods/nostrFinder.js", dir.resolve("mod/Mtsharpgrain-Chatroom-MAIN/nostr.js").toString());
             var npcs = dir.resolve("mod/npcs-MAIN");
             for (var name : java.util.List.of(
                     "simple_npcs.js",

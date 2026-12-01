@@ -159,6 +159,10 @@ public class JsApiBootstrap {
     public BlockLoaderRegistry getBlockLoaderRegistry() {
         return blockLoaderRegistry;
     }
+
+    public MatrixApi getMatrixApi() {
+        return matrixApiForPack;
+    }
     
     public WsApi getWsApi() {
         return wsApi;

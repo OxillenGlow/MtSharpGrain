@@ -696,6 +696,85 @@ Notes & compatibility
 </details>
 
 <details>
+<summary><strong>Matrix block listeners</strong></summary>
+
+`Matrix.setListener(blockId, event, callback)` registers a callback in the
+current mod pack's `Matrix` instance. Registrations are pack-local: each
+pack has its own GraalVM context and its own listener set.
+
+```js
+const blockId = Matrix.getId("SignalBlock", null);
+
+if (blockId !== null) {
+    Matrix.setListener(blockId, "place", (x, y, z, id) => {
+        console.log("Placed block " + id + " at " + x + ", " + y + ", " + z);
+    });
+
+    Matrix.setListener(blockId, "break", (x, y, z, id) => {
+        console.log("Broken block " + id + " at " + x + ", " + y + ", " + z);
+    });
+
+    Matrix.setListener(blockId, "mesh", (x, y, z, id) => {
+        console.log("Block " + id + " is now part of an attached chunk mesh");
+    });
+
+    Matrix.setListener(blockId, "cull", (x, y, z, id) => {
+        console.log("Block " + id + " is no longer rendered");
+    });
+
+    Matrix.setListener(blockId, "left", (x, y, z, id, hasHit) => {
+        console.log("Left click while holding " + id + "; hit=" + hasHit);
+    });
+
+    Matrix.setListener(blockId, "right", (x, y, z, id, hasHit) => {
+        console.log("Right click while holding " + id + "; hit=" + hasHit);
+    });
+}
+```
+
+Supported event names and callback arguments:
+
+| Event | When it fires | Callback |
+|---|---|---|
+| `place` | A committed world edit places this block ID | `fn(x, y, z, blockId)` |
+| `break` | A committed world edit removes or replaces this block ID | `fn(x, y, z, blockId)` |
+| `mesh` | A chunk mesh containing this block is successfully attached; fires again after later successful rebuilds | `fn(x, y, z, blockId)` |
+| `cull` | This block is broken/replaced, or its rendered chunk is unloaded from the active view | `fn(x, y, z, blockId)` |
+| `left` | Left click while this block ID is the currently held block | `fn(x, y, z, blockId, hasHit)` |
+| `right` | Right click while this block ID is the currently held block | `fn(x, y, z, blockId, hasHit)` |
+
+For `left` and `right`, `blockId` is the held item/block, not the
+block under the cursor. If the click hits a chunk, `x/y/z` identify the
+targeted cell and `hasHit` is `true`. If it does not hit a chunk,
+`hasHit` is `false` and the coordinates are `0, 0, 0`.
+
+**Coordinates are absolute world block coordinates.** They are not
+camera-relative or shifted by the floating-origin/rendering system. The
+same world cell therefore keeps the same coordinates when the render
+origin moves.
+
+**Threading:** callbacks run on the owning pack's context thread. A normal
+pack receives events through its mailbox on that pack's virtual thread.
+A folder whose name ends in `MAIN` receives them on the render thread
+through the main-thread queue. The mesh worker never invokes JavaScript
+directly. Keep MAIN callbacks short because they run as part of the frame.
+
+**Lifecycle:** registrations live for the lifetime of the pack's JS
+context. They are discarded when that pack is shut down/reloaded; register
+them again during script startup. Registering the same callback more than
+once registers it more than once. There is currently no per-listener
+unregister method.
+
+The mesh/cull index is populated from successfully built chunk meshes and
+replaced when a new mesh is attached. Chunk unload dispatches cull callbacks
+from that committed index, rather than scanning every block in the chunk.
+Tracked IDs are reference-counted across packs and released when a pack's
+context closes, so a reload does not leave stale IDs in the index. The `cull`
+event is also sent for a block that is explicitly broken or replaced.
+
+</details>
+
+<details>
 <summary><strong>Java - well this game is obviously in java but mods can compile it with this api via janino</strong></summary>
 
 ### Java — compile and run Java code
@@ -1060,7 +1139,7 @@ Ws (WebSocket client + host):
 
   Threading: It is highly recomended to use this with a MAIN mod for better performace (takes a few seconds for a mod not on main thread to see anything)
 
-Matrix: Matrix.addNew(name, builderType, propertiesJson) -> int Matrix.addNew(name, builderType, propertiesJson, dr,dg,db,da, sr,sg,sb,sa, shininess) -> int Matrix.getId(name, modPackName) -> Integer|null Matrix.getBlockNameMod(blockId) -> [name, modPack] | null Matrix.getProperties(name, modPackName) -> string Matrix.setValue(x,y,z,key,value) Matrix.getValue(x,y,z,key) -> string|null
+Matrix: Matrix.addNew(name, builderType, propertiesJson) -> int Matrix.addNew(name, builderType, propertiesJson, dr,dg,db,da, sr,sg,sb,sa, shininess) -> int Matrix.getId(name, modPackName) -> Integer|null Matrix.getBlockNameMod(blockId) -> [name, modPack] | null Matrix.getProperties(name, modPackName) -> string Matrix.setValue(x,y,z,key,value) Matrix.getValue(x,y,z,key) -> string|null Matrix.setListener(blockId, event, fn) -> void; events: place, break, mesh, cull, left, right. place/break/mesh/cull callback: fn(x,y,z,blockId); left/right callback: fn(x,y,z,heldBlockId,hasHit). Coordinates are absolute world block coordinates. Callbacks execute on the owning pack's context thread; registrations are cleared when that pack context reloads.
 
 Java (Janino runtime compiler; per-pack permission required, OFF by default):
   Java.compile(source, fullyQualifiedClassName) -> number | null

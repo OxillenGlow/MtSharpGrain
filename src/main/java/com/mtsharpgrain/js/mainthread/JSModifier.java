@@ -338,6 +338,11 @@ public final class JSModifier {
             System.err.println("[JSModifier] failed to close Java API: " + error.getMessage());
         }
         try {
+            current.getMatrixApi().close();
+        } catch (Throwable error) {
+            System.err.println("[JSModifier] failed to close Matrix API: " + error.getMessage());
+        }
+        try {
             current.getContext().close();
         } catch (Throwable error) {
             System.err.println("[JSModifier] failed to close context: " + error.getMessage());
@@ -434,5 +439,49 @@ public final class JSModifier {
         } catch (Throwable t) {
             System.err.println("[JSModifier] notifyBlockEventFromManager failed: " + t.getMessage());
         }
+    }
+
+    /** Dispatches Matrix listeners without ever entering a Graal context from a foreign thread. */
+    public void notifyMatrixBlockEventFromManager(int worldX, int worldY, int worldZ,
+                                                   int blockId, String event) {
+        dispatchMatrixTask(() -> {
+            if (bootstrap != null) {
+                bootstrap.getMatrixApi().dispatch(event, blockId, worldX, worldY, worldZ);
+            }
+        });
+    }
+
+    /** Dispatches a held-item click listener on this pack's context-owning thread. */
+    public void notifyMatrixHandEventFromManager(String event, int blockId, boolean hasHit,
+                                                  int worldX, int worldY, int worldZ) {
+        dispatchMatrixTask(() -> {
+            if (bootstrap != null) {
+                bootstrap.getMatrixApi().dispatchHand(event, blockId, hasHit, worldX, worldY, worldZ);
+            }
+        });
+    }
+
+    private void dispatchMatrixTask(Runnable task) {
+        if (!initialized || failed || bootstrap == null) return;
+        if (!mainThreadMode) {
+            submit(task);
+            return;
+        }
+
+        Runnable onMain = () -> {
+            if (!initialized || failed || bootstrap == null) return;
+            requireRuntimeThread();
+            ownerManager.enterPack(packName);
+            try {
+                task.run();
+            } catch (Throwable error) {
+                System.err.println("[JSModifier] Matrix listener failed: " + error.getMessage());
+            } finally {
+                ownerManager.exitPack();
+            }
+        };
+        if (engineAccess == null) return;
+        if (engineAccess.isMainThread()) onMain.run();
+        else engineAccess.post(onMain);
     }
 }

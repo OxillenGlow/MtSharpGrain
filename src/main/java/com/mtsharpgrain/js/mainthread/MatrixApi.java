@@ -3,8 +3,14 @@ package com.mtsharpgrain.js.mainthread;
 import com.mtsharpgrain.node.DynamicBlockRegistry;
 import com.mtsharpgrain.storage.BlockValuesStore;
 import org.graalvm.polyglot.HostAccess;
+import org.graalvm.polyglot.Value;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Set;
 
 /**
  * Exposed to JS as `Matrix`. Synchronous API (no EngineAccess enqueue).
@@ -15,12 +21,16 @@ import java.util.Optional;
  *   getValue(x,y,z,key) -> string|null
  *   getBlockNameMod(id) -> [name, modPack] or null
  *   getProperties(name, modPack)
+ *   setListener(blockId, event, fn)
  *
  * Mod pack name is inferred from the packName provided on construction.
  */
 public final class MatrixApi {
 
     private final String packName;
+    /** blockId -> event -> callbacks. Events: place, break, mesh, cull, left, right. */
+    private final Map<Integer, Map<String, List<Value>>> listeners = new ConcurrentHashMap<>();
+    private final Set<Integer> trackedBlockIds = ConcurrentHashMap.newKeySet();
 
     public MatrixApi(String packName) {
         this.packName = packName;
@@ -117,5 +127,77 @@ public final class MatrixApi {
         if (registry == null) return null;
         String mp = (modPackName == null || modPackName.isEmpty()) ? packName : modPackName;
         return registry.getId(name, mp).orElse(null);
+    }
+
+    /**
+     * Listen for one block id. {@code event} is
+     * {@code place}, {@code break}, {@code mesh}, {@code cull}, {@code left}, or {@code right}.
+     * place/break/mesh/cull call {@code fn(x, y, z, blockId)}.
+     * left/right are clicks while this id is the held block and call
+     * {@code fn(x, y, z, blockId, hasHit)} — {@code hasHit} is false when the click
+     * did not land on a chunk, and x/y/z are then 0.
+     * mesh fires after that chunk's mesh is attached. cull fires when the block is
+     * broken or its chunk is unloaded.
+     */
+    @HostAccess.Export
+    public void setListener(int blockId, String event, Object fn) {
+        if (!(fn instanceof Value v) || !v.canExecute()) {
+            throw new IllegalArgumentException("setListener expects a function");
+        }
+        String ev = normalize(event);
+        listeners.computeIfAbsent(blockId, ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(ev, ignored -> new CopyOnWriteArrayList<>())
+                .add(v);
+        if (("mesh".equals(ev) || "cull".equals(ev)) && trackedBlockIds.add(blockId)) {
+            com.mtsharpgrain.ModChunkBlocks.track(blockId);
+        }
+    }
+
+    /** Releases the static chunk-index registrations when this pack context closes. */
+    public void close() {
+        for (Integer blockId : trackedBlockIds) {
+            com.mtsharpgrain.ModChunkBlocks.untrack(blockId);
+        }
+        trackedBlockIds.clear();
+        listeners.clear();
+    }
+
+    public void dispatch(String event, int blockId, int x, int y, int z) {
+        var list = callbacks(blockId, event);
+        if (list == null) return;
+        for (Value fn : list) {
+            try {
+                fn.execute(x, y, z, blockId);
+            } catch (Throwable t) {
+                System.err.println("[MatrixApi] " + event + " listener failed: " + t.getMessage());
+            }
+        }
+    }
+
+    public void dispatchHand(String event, int blockId, boolean hasHit, int x, int y, int z) {
+        var list = callbacks(blockId, event);
+        if (list == null) return;
+        for (Value fn : list) {
+            try {
+                fn.execute(x, y, z, blockId, hasHit);
+            } catch (Throwable t) {
+                System.err.println("[MatrixApi] " + event + " listener failed: " + t.getMessage());
+            }
+        }
+    }
+
+    private List<Value> callbacks(int blockId, String event) {
+        var byEvent = listeners.get(blockId);
+        if (byEvent == null) return null;
+        return byEvent.get(event);
+    }
+
+    private static String normalize(String event) {
+        if (event == null) throw new IllegalArgumentException("setListener event is required");
+        return switch (event.toLowerCase()) {
+            case "place", "break", "mesh", "cull", "left", "right" -> event.toLowerCase();
+            default -> throw new IllegalArgumentException(
+                    "setListener event must be place, break, mesh, cull, left, or right");
+        };
     }
 }

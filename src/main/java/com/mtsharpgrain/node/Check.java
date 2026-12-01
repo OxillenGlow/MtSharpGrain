@@ -41,15 +41,19 @@ public class Check implements ActionListener {
 
         boolean leftPressed = MOUSE_LEFT.equals(name);
         CollisionResult hit = blockSelector.raycast();
-        
-        if (hit == null) return;
 
-        if (BlockSelector.isChunkHit(hit)) {
+        boolean hasHit = false;
+        int hx = 0, hy = 0, hz = 0;
+        if (hit != null && BlockSelector.isChunkHit(hit)) {
             System.out.println(System.currentTimeMillis()+ "block interaction");
-            
-            // ── Hit a voxel chunk — place or remove a block as before ────────
+
+            // Left removes the cell under the cursor. Right places the held id.
             boolean isPlace = !leftPressed;
             BlockSelection selection = blockSelector.selectionFrom(hit, isPlace);
+            hasHit = true;
+            hx = selection.x;
+            hy = selection.y;
+            hz = selection.z;
             if (isPlace) {
                 System.out.println(System.currentTimeMillis()+"Placing block at " + selection + " of type:" + blockType);
                 worldAccess.setBlockAt(selection.x, selection.y, selection.z, blockType);
@@ -59,8 +63,8 @@ public class Check implements ActionListener {
                 worldAccess.removeBlockAt(selection.x, selection.y, selection.z);
                 System.out.println(System.currentTimeMillis()+"Finished: " + selection + " of type:" + blockType);
             }
-        } else {
-            // ── Hit a non-chunk spatial — fire spatial-click events to mods ──
+        } else if (hit != null) {
+            // Hit a non-chunk spatial — fire spatial-click events to mods
             String hitName = BlockSelector.resolveHitName(hit);
             if (hitName != null && modPackManager != null) {
                 if (leftPressed) {
@@ -69,6 +73,12 @@ public class Check implements ActionListener {
                     modPackManager.notifySpatialRightClick(hitName);
                 }
             }
+        }
+
+        // Held-block clicks. Coordinates are the targeted cell when a chunk was hit.
+        if (modPackManager != null) {
+            if (leftPressed) modPackManager.notifyHandLeft(blockType, hasHit, hx, hy, hz);
+            else modPackManager.notifyHandRight(blockType, hasHit, hx, hy, hz);
         }
     }
 }

@@ -144,7 +144,9 @@ public final class RenderManager {
                 try {
                     dirtySet.remove(pos);
                     pendingChunks.add(pos);
-                    Spatial newMesh = ChunkMeshBuilder.build(pos, chunk, worldAccess, assetManager);
+                    ChunkMeshBuilder.BuildResult buildResult =
+                            ChunkMeshBuilder.buildWithTrackedBlocks(pos, chunk, worldAccess, assetManager);
+                    Spatial newMesh = buildResult.spatial();
                     app.enqueue(() -> {
                         if (!renderMap.containsKey(pos)) {
                             pendingChunks.remove(pos);
@@ -153,6 +155,12 @@ public final class RenderManager {
                         Spatial oldCk = nd.getChild(newMesh.getName());
                         if (oldCk != null) oldCk.removeFromParent();
                         nd.attachChild(newMesh);
+
+                        // Publish the index only for a mesh that was actually committed.
+                        String chunkKey = ModChunkBlocks.key(pos.getX(), pos.getY(), pos.getZ());
+                        ModChunkBlocks.replace(chunkKey, buildResult.watchedBlocks());
+                        worldAccess.notifyChunkMeshed(buildResult.watchedBlocks());
+
                         ChunkRenderData crd = renderMap.get(pos);
                         if (crd != null) crd.lastBuiltTime = System.currentTimeMillis();
                         pendingChunks.remove(pos);
@@ -170,6 +178,12 @@ public final class RenderManager {
     public void unloadChunk(ChunkPos pos) {
         renderMap.remove(pos);
         dirtySet.remove(pos);
+
+        // Snapshot and remove the indexed block refs before dropping the chunk data.
+        String chunkKey = ModChunkBlocks.key(pos.getX(), pos.getY(), pos.getZ());
+        List<ModBlockRef> culledBlocks = ModChunkBlocks.remove(chunkKey);
+        worldAccess.notifyChunkCulled(culledBlocks);
+
         worldAccess.unloadChunk(pos);
         app.enqueue(() -> {
             Spatial s = nd.getChild("Ck" + pos.getX() + "y" + pos.getY() + "z" + pos.getZ());
