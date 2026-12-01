@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Set;
 
 /**
  * Exposed to JS as `Matrix`. Synchronous API (no EngineAccess enqueue).
@@ -29,6 +30,7 @@ public final class MatrixApi {
     private final String packName;
     /** blockId -> event -> callbacks. Events: place, break, mesh, cull, left, right. */
     private final Map<Integer, Map<String, List<Value>>> listeners = new ConcurrentHashMap<>();
+    private final Set<Integer> trackedBlockIds = ConcurrentHashMap.newKeySet();
 
     public MatrixApi(String packName) {
         this.packName = packName;
@@ -146,9 +148,18 @@ public final class MatrixApi {
         listeners.computeIfAbsent(blockId, ignored -> new ConcurrentHashMap<>())
                 .computeIfAbsent(ev, ignored -> new CopyOnWriteArrayList<>())
                 .add(v);
-        if ("mesh".equals(ev) || "cull".equals(ev)) {
+        if (("mesh".equals(ev) || "cull".equals(ev)) && trackedBlockIds.add(blockId)) {
             com.mtsharpgrain.ModChunkBlocks.track(blockId);
         }
+    }
+
+    /** Releases the static chunk-index registrations when this pack context closes. */
+    public void close() {
+        for (Integer blockId : trackedBlockIds) {
+            com.mtsharpgrain.ModChunkBlocks.untrack(blockId);
+        }
+        trackedBlockIds.clear();
+        listeners.clear();
     }
 
     public void dispatch(String event, int blockId, int x, int y, int z) {
