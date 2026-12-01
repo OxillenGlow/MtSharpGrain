@@ -338,6 +338,11 @@ public final class JSModifier {
             System.err.println("[JSModifier] failed to close Java API: " + error.getMessage());
         }
         try {
+            current.getMatrixApi().close();
+        } catch (Throwable error) {
+            System.err.println("[JSModifier] failed to close Matrix API: " + error.getMessage());
+        }
+        try {
             current.getContext().close();
         } catch (Throwable error) {
             System.err.println("[JSModifier] failed to close context: " + error.getMessage());
