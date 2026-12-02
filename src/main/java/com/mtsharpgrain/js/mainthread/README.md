@@ -476,12 +476,6 @@ drawn pack-by-pack (in the same alphabetical order packs load in), not
 interleaved by creation time across packs. `toTop`/`toBottom` only reorder
 within the calling pack's own element list.
 
-`guiWord` is **upsert by tag, scoped to the pack**. Calling it again with the
-same tag from the same pack updates the existing element instead of creating
-a duplicate. A tag `"myLabel"` in `ui/` and a tag `"myLabel"` in `gameplay/`
-are two different elements. Call it from an `"Update"` tick callback if you
-want it to animate every frame.
-
 ```js
 // guiWord(word, x, y, z, sizePixels, tag) → handle
 // z is there because I got a bit carried over from all the 3d stuff — just pass 0 for now
@@ -500,6 +494,8 @@ Gui.removeWord(handle);
 // getHandleByTag(tag) → handle  — look up a handle you may have lost
 // (only finds handles created by this same pack)
 const h = Gui.getHandleByTag("myLabel");
+
+const guiState = Gui.getGuiState(); // "play"/"home" ect
 ```
 
 ### Clickable GUI elements
@@ -1097,6 +1093,7 @@ Gui (normalized coords, 0,0=bottom-left, 1,1=top-right; scoped per pack):
   Gui.setColor(handle, r, g, b, a)
   Gui.toTop(handle) / Gui.toBottom(handle)
   Gui.removeWord(handle)
+  Gui.getGuiState(); // returns "play"/"home" ect
   Gui.getHandleByTag(tag) -> handle
   // Any element is clickable: click fires Engine.onTick(tpf, thatTag) in
   // the same pack.
