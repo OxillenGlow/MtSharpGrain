@@ -1,7 +1,7 @@
 // Drop this file in the same mod pack folder as simple_npcs.js.
 // It only registers a type. The manager spawns, moves, and destroys.
 (function (def) {
-  const pack = globalThis.NpcPack || (globalThis.NpcPack = { queue: [] });
+  const pack = globalThis.npcPack || (globalThis.npcPack = { queue: [] });
   if (pack.register) pack.register(def);
   else pack.queue.push(def);
 })({
@@ -17,7 +17,7 @@
     const wingL = P(ctx.main, ctx.name, "wl", -0.35, 0.05, 0, 0.45, 0.02, 0.3, 0.95, 0.9, 0.6);
     const wingR = P(ctx.main, ctx.name, "wr", 0.35, 0.05, 0, 0.45, 0.02, 0.3, 0.95, 0.9, 0.6);
     const light = NpcPack.light(ctx.main, ctx.name, "dust", 1, 0.95, 0.7, 3);
-    return { parts: { body, wingL, wingR, light }, extra: { flap: 0 } };
+    return { parts: { body, wingL, wingR, light }, extra: { flap: 0, hp: 40 } };
   },
   onTick(state, ctx) {
     state.extra.flap += ctx.tpf * 18;
@@ -35,5 +35,9 @@
   onClick(state) {
     state.destroy = true;
     return "The moth scatters.";
+  },
+  onDamage(state, amount, reason, ctx) {
+    state.extra.hp = (state.extra.hp || 40) - amount;
+    if (state.extra.hp <= 0) state.destroy = true;
   }
 });

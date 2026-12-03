@@ -1,7 +1,7 @@
 // Drop this file in the same mod pack folder as simple_npcs.js.
 // It only registers a type. The manager spawns, moves, and destroys.
 (function (def) {
-  const pack = globalThis.NpcPack || (globalThis.NpcPack = { queue: [] });
+  const pack = globalThis.npcPack || (globalThis.npcPack = { queue: [] });
   if (pack.register) pack.register(def);
   else pack.queue.push(def);
 })({
@@ -16,7 +16,7 @@
     const body = P(ctx.main, ctx.name, "body", 0, 0.2, 0, 0.55, 0.4, 0.55, 0.35, 0.4, 0.45);
     const arm = P(ctx.main, ctx.name, "arm", 0.4, 0.15, 0.2, 0.15, 0.15, 0.4, 0.7, 0.7, 0.2);
     const light = NpcPack.light(ctx.main, ctx.name, "lamp", 1, 0.85, 0.4, 5);
-    return { parts: { body, arm, light }, extra: { found: 0 } };
+    return { parts: { body, arm, light }, extra: { found: 0, hp: 90 } };
   },
   onTick(state, ctx) {
     // sniff crystal ore (id 5) in a small column underfoot; flash if found
@@ -32,5 +32,9 @@
   },
   onClick(state) {
     return state.extra.found ? "Miner found crystal underfoot." : "Miner is still searching.";
+  },
+  onDamage(state, amount, reason, ctx) {
+    state.extra.hp = (state.extra.hp || 90) - amount;
+    if (state.extra.hp <= 0) state.destroy = true;
   }
 });
