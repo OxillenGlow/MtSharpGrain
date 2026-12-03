@@ -1,7 +1,7 @@
 // Drop this file in the same mod pack folder as simple_npcs.js.
 // It only registers a type. The manager spawns, moves, and destroys.
 (function (def) {
-  const pack = globalThis.NpcPack || (globalThis.NpcPack = { queue: [] });
+  const pack = globalThis.npcPack || (globalThis.npcPack = { queue: [] });
   if (pack.register) pack.register(def);
   else pack.queue.push(def);
 })({
@@ -17,7 +17,7 @@
     const r1 = P(ctx.main, ctx.name, "r1", 0.6, 0.2, 0, 0.3, 0.05, 0.3, 0.2, 0.2, 0.2);
     const r2 = P(ctx.main, ctx.name, "r2", -0.6, 0.2, 0, 0.3, 0.05, 0.3, 0.2, 0.2, 0.2);
     const light = NpcPack.light(ctx.main, ctx.name, "eye", 1, 0.25, 0.2, 4);
-    return { parts: { body, r1, r2, light }, extra: {} };
+    return { parts: { body, r1, r2, light }, extra: { hp: 100 } };
   },
   onTick(state, ctx) {
     // lean toward the player when they are close, still flying
@@ -31,5 +31,9 @@
   onClick(state) {
     state.become = "drone";
     return "You hit an attack drone — it degraded!";
+  },
+  onDamage(state, amount, reason, ctx) {
+    state.extra.hp = (state.extra.hp || 100) - amount;
+    if (state.extra.hp <= 0) state.destroy = true;
   }
 });

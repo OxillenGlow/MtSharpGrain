@@ -1,11 +1,14 @@
 (function () {
   const MOD = "simple_npcs";
-  const pack = globalThis.NpcPack || (globalThis.NpcPack = { queue: [] });
+  const pack = globalThis.npcPack || (globalThis.npcPack = { queue: [] });
+  globalThis.NpcPack = pack; // types call NpcPack.part / .light
   const TYPES = {};
   const npcs = {};
   const partToMain = {};
   const gridOcc = {};
   const GRID = 10;
+  const MAX_NPCS = 24;          // soft population cap (~half of previous free growth)
+  const UNLOAD_PAD = 40;        // was 70 — unload sooner after spawn
   let nextId = 1, kills = 0, guiMsg = null, guiExpire = 0, statsHandle = null;
 
   try {
@@ -88,6 +91,10 @@
     const info = npcs[idName];
     if (!info) return;
     try { Scene.destroy(info.main); } catch (e) {}
+    // clean all part → main mappings for this NPC (handles + name keys)
+    for (const k of Object.keys(partToMain)) {
+      if (partToMain[k] === idName) delete partToMain[k];
+    }
     const gk = gridKey(info.px, info.pz);
     if (gridOcc[gk] === idName) delete gridOcc[gk];
     delete npcs[idName];
@@ -147,9 +154,11 @@
 
   function trySpawn() {
     if (!Object.keys(TYPES).length) return;
+    if (Object.keys(npcs).length >= MAX_NPCS) return;
     const p = Player.getPosition();
     let made = 0;
-    for (let i = 0; i < 24 && made < 2; i++) {
+    // half previous rate: at most 1 per spawn wave
+    for (let i = 0; i < 24 && made < 1; i++) {
       const def = pickType();
       if (!def) return;
       const rad = def.visibility || 30;
@@ -209,14 +218,59 @@
     return ny;
   }
 
+  // Optional onDamage on the type; otherwise BC default for types that never define it.
+  function applyDamage(info, amount, reason) {
+    const def = TYPES[info.type];
+    if (!def) return;
+    const player = Player.getPosition();
+    if (typeof def.onDamage === "function") {
+      try {
+        def.onDamage(info, amount, reason, ctxFor(info, 0, player));
+      } catch (e) { console.error(info.type + ".onDamage", e); }
+    } else {
+      // backward-compatible default: full human-scale hit kills
+      if (amount >= 100) info.destroy = true;
+    }
+  }
+
+  // Ranged / AoE from other packs, e.g.:
+  // Mod.send(JSON.stringify({
+  //   messageType: "ranged attack",
+  //   x, y, z, damage, radius, reason: "grenade"
+  // }));
+  function onReceive(data, fromModName) {
+    try {
+      const msg = typeof data === "string" ? JSON.parse(data) : data;
+      if (!msg || msg.messageType !== "ranged attack") return;
+      const x = +msg.x, y = +msg.y, z = +msg.z;
+      const damage = +msg.damage || 0;
+      const radius = +msg.radius || 0;
+      const reason = msg.reason || "ranged";
+      if (!(radius > 0) || !(damage > 0)) return;
+      const r2 = radius * radius;
+      const dead = [];
+      for (const idName in npcs) {
+        const info = npcs[idName];
+        const dx = info.px - x, dy = info.py - y, dz = info.pz - z;
+        if (dx * dx + dy * dy + dz * dz > r2) continue;
+        applyDamage(info, damage, reason);
+        if (info.destroy) dead.push(idName);
+      }
+      for (const id of dead) destroyNPC(id, true);
+    } catch (e) { console.error("npc onReceive", e); }
+  }
+  // Engine looks for pack-level onReceive
+  globalThis.onReceive = onReceive;
+
   let last = Date.now();
   Engine.setInterval(function () {
     try { trySpawn(); } catch (e) { console.error("spawn", e); }
   }, 5000);
 
+  // ~2 updates / second
   Engine.setInterval(function () {
     const now = Date.now();
-    const tpf = Math.min(0.05, (now - last) / 1000);
+    const tpf = Math.min(0.55, (now - last) / 1000); // allow larger step at 2 Hz
     last = now;
     const player = Player.getPosition();
     const dead = [];
@@ -226,7 +280,10 @@
       if (!def) { dead.push(idName); continue; }
       const dx = info.px - player[0], dy = info.py - player[1], dz = info.pz - player[2];
       const vis = def.visibility || 40;
-      if (dx * dx + dy * dy + dz * dz > (vis + 70) * (vis + 70)) { dead.push(idName); continue; }
+      if (dx * dx + dy * dy + dz * dz > (vis + UNLOAD_PAD) * (vis + UNLOAD_PAD)) {
+        dead.push(idName);
+        continue;
+      }
 
       if (info.become && TYPES[info.become]) {
         try { Scene.destroy(info.main); } catch (e) {}
@@ -265,7 +322,7 @@
     }
     for (const id of dead) destroyNPC(id, false);
     if (guiMsg && now > guiExpire) { Gui.removeWord(guiMsg); guiMsg = null; }
-  }, 16);
+  }, 500);
 
   Engine.onSpatialLeftClick(function (spatialName) {
     const idName = partToMain[spatialName] || spatialName;

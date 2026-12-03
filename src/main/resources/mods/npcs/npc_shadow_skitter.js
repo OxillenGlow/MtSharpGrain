@@ -1,7 +1,7 @@
 // Drop this file in the same mod pack folder as simple_npcs.js.
 // It only registers a type. The manager spawns, moves, and destroys.
 (function (def) {
-  const pack = globalThis.NpcPack || (globalThis.NpcPack = { queue: [] });
+  const pack = globalThis.npcPack || (globalThis.npcPack = { queue: [] });
   if (pack.register) pack.register(def);
   else pack.queue.push(def);
 })({
@@ -13,7 +13,7 @@
   size: 0.4,
   onBuild(ctx) {
     const body = NpcPack.part(ctx.main, ctx.name, "body", 0, 0, 0, 0.45, 0.18, 0.45, 0.08, 0.08, 0.1);
-    return { parts: { body }, extra: {} };
+    return { parts: { body }, extra: { hp: 30 } };
   },
   onTick(state, ctx) {
     // flee the player; no light on purpose
@@ -28,5 +28,9 @@
   onClick(state) {
     state.destroy = true;
     return "The skitter vanishes.";
+  },
+  onDamage(state, amount, reason, ctx) {
+    state.extra.hp = (state.extra.hp || 30) - amount;
+    if (state.extra.hp <= 0) state.destroy = true;
   }
 });
