@@ -52,14 +52,6 @@ A bunch of sideways houses... I think i like this? I think it looks kind of cool
 ![](Pictures/Hubs.png)
 Small greenhouses with grass(edible? idk yet) inside.
 
-Three common NPCs (there are more!):
-![](Pictures/npc1.png)
-A drone?
-![](Pictures/npc2.png)
-A duck? (rover)
-![](Pictures/npc3.png)
-Anouther one.
-
 </details>
 
 ---
