@@ -310,4 +310,24 @@ public class Inventory {
             gui.text("**No block selected**, press [F] and select from [INVENTORY]", 0.5f, 0.1f, null);
         }
     }
+
+    public int[] getAll() {
+        int[] result = new int[MAX_TYPES];
+
+        int index = 0;
+        int selected = Master.blockType;
+
+        if (counts.containsKey(selected)) {
+             result[index++] = selected;
+        }
+ 
+        for (int blockId : counts.keySet()) {
+            if (blockId == selected) continue;
+
+            if (index >= result.length) break;
+
+             result[index++] = blockId;
+        }
+        return result;
+    }
 }
