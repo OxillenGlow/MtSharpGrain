@@ -103,6 +103,7 @@ public class JsApiBootstrap {
             "  add: function(blockId, amount) { return __InventoryApi.addItem(blockId, amount); },\n" +
             "  remove: function(blockId, amount) { return __InventoryApi.removeItem(blockId, amount); },\n" +
             "  get: function(blockId) { return __InventoryApi.getAmount(blockId); }\n" +
+            "  getAll: function() { return __InventoryApi.getAll(); }\n" +
             "};\n" +
             "globalThis.Engine = {\n" +
             "  onTick: function(fn, tag) { __TickRegistry.onTick(fn, tag === undefined ? \"\" : tag); },\n" +
