@@ -358,7 +358,12 @@ Inventory.remove(2, 1); // remove 1 of block id 2; returns false if amount<=0 or
 
 // get(blockId) → int
 const n = Inventory.get(2); // number held (0 if none)
+
+const array=Inventory.getAll();
+const thing-held=array[0];//thing held by hand
 ```
+
+`Inventory.getAll()` returns an array of `MAX_TYPES` block IDs, with the currently selected block first and unused slots set to `0`. It runs through `engine.call()` to ensure thread safety. JavaScript can access it directly using `Inventory.getAll()`.
 
 Notes:
 
@@ -1073,6 +1078,9 @@ Inventory.remove(2, 1); // remove 1 of block id 2; returns false if amount<=0 or
 
 // get(blockId) → int
 const n = Inventory.get(2); // number held (0 if none)
+
+const array=Inventory.getAll();
+const thing-held=array[0];//thing held by hand
 
 Engine:
   Engine.onTick(fn, tag)   // fn(tpf, tag); only tag "Update" runs automatically every ~0.2 seconds;
