@@ -27,4 +27,9 @@ public final class InventoryApi {
     public int getAmount(int blockId) {
         return engine.call(() -> inventory.getAmount(blockId));
     }
+
+    @HostAccess.Export
+    public int[] getAll() {
+        return engine.call(() -> inventory.getAll());
+    }
 }
