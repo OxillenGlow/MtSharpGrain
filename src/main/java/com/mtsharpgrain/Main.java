@@ -115,8 +115,10 @@ public class Main extends SimpleApplication {
         wKeyTracker = new WKeyTracker(inputManager);
 
         this.sunObject = new Sun(assetManager, rootNode);
-        var dlsr = new com.jme3.shadow.DirectionalLightShadowRenderer(assetManager, 1024 * 2, 1);
+        var dlsr = new com.jme3.shadow.DirectionalLightShadowRenderer(assetManager, 2048, 2);
         dlsr.setLight(this.sunObject.getLight());
+        dlsr.setShadowZExtend(200f);
+        dlsr.setShadowZFadeLength(20f);
         viewPort.addProcessor(dlsr);
         rootNode.setShadowMode(com.jme3.renderer.queue.RenderQueue.ShadowMode.CastAndReceive);
 
@@ -255,7 +257,7 @@ public class Main extends SimpleApplication {
         float targetFov = isMovingFast ? SPRINT_FOV : BASE_FOV;
         currentFov += (targetFov - currentFov) * Math.min(1f, tpf * FOV_LERP_SPEED);
         float aspect = (float) cam.getWidth() / (float) cam.getHeight();
-        cam.setFrustumPerspective(currentFov, aspect, 0.5f, 5000.0f);
+        cam.setFrustumPerspective(currentFov, aspect, 0.5f, 1200.0f);
     }
 
     private void drawSystemStats(float tpf) {
@@ -286,7 +288,7 @@ public class Main extends SimpleApplication {
         super.reshape(width, height);
         if (cam == null) return;
         float aspectRatio = (float) width / height;
-        cam.setFrustumPerspective(BASE_FOV, aspectRatio, 0.5f, 5000.0f);
+        cam.setFrustumPerspective(BASE_FOV, aspectRatio, 0.5f, 1200.0f);
         currentFov = BASE_FOV;
         if (gui instanceof SquareIGui square) {
             square.reshape(width, height);
