@@ -115,6 +115,13 @@ public class Main extends SimpleApplication {
         wKeyTracker = new WKeyTracker(inputManager);
 
         this.sunObject = new Sun(assetManager, rootNode);
+        // 2 Hz discrete angle steps on a background thread; pose applied via enqueue
+        sunObject.startTicker(this, () -> {
+            if (loaded) {
+                return cam.getLocation().subtract(rootNode.getLocalTranslation());
+            }
+            return cam.getLocation();
+        });
         var dlsr = new com.jme3.shadow.DirectionalLightShadowRenderer(assetManager, 2048, 2);
         dlsr.setLight(this.sunObject.getLight());
         dlsr.setShadowZExtend(200f);
@@ -223,7 +230,8 @@ public class Main extends SimpleApplication {
         if (!loaded) {
             com.mtsharpgrain.gui.Master.tic(gui, null, null);
             drawSystemStats(tpf);
-            if (sunObject != null) sunObject.update(tpf, cam.getLocation());
+            // angle advanced by ticker; only re-pose so cube follows camera
+            if (sunObject != null) sunObject.applyPose(cam.getLocation());
             return;
         }
 
@@ -251,7 +259,8 @@ public class Main extends SimpleApplication {
         modPackManager.draw(gui);
         modPackManager.processGuiClicks(tpf);
 
-        sunObject.update(tpf, trueWorldPos);
+        // angle advanced by ticker; only re-pose so cube follows player
+        sunObject.applyPose(trueWorldPos);
 
         boolean isMovingFast = isWPressed();
         float targetFov = isMovingFast ? SPRINT_FOV : BASE_FOV;
@@ -310,6 +319,7 @@ public class Main extends SimpleApplication {
     
     @Override
     public void destroy() {
+        if (sunObject != null) sunObject.stopTicker();
         if (modPackManager != null) modPackManager.onClose();
         if (vThread != null) {
             vThread.interrupt();
