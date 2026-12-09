@@ -319,7 +319,11 @@ public class Main extends SimpleApplication {
     
     @Override
     public void destroy() {
-        if (sunObject != null) sunObject.stopTicker();
+        if (sunObject != null) {
+            sunObject.stopTicker();
+            // always attempt save; saveTime no-ops when worldDir == null
+            sunObject.saveTime();
+        }
         if (modPackManager != null) modPackManager.onClose();
         if (vThread != null) {
             vThread.interrupt();
@@ -338,7 +342,6 @@ public class Main extends SimpleApplication {
                 System.err.println("[Main] chunkGen.close(): " + e.getMessage());
             }
         }
-        if (com.mtsharpgrain.gui.GameState.guiState.startsWith("launcher")) sunObject.saveTime();
         if (inventory != null) inventory.onClose();
         super.destroy();
     }
