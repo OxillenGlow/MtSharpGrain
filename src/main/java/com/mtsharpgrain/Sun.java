@@ -1,5 +1,6 @@
 package com.mtsharpgrain;
 
+import com.jme3.app.Application;
 import com.jme3.asset.AssetManager;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
@@ -9,11 +10,13 @@ import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
-import java.io.*;
 import java.nio.file.Files;
+import java.util.function.Supplier;
 
 /**
- * Orbiting day/night sun: a small unshaded cube + rotating DirectionalLight
+ * Orbiting day/night sun: a small unshaded cube + rotating DirectionalLight.
+ * Angle advances on a background ticker (~2 Hz) and is applied on the
+ * render thread via {@link Application#enqueue}.
  */
 public class Sun {
 
@@ -22,10 +25,17 @@ public class Sun {
     private static final ColorRGBA NOON_COLOR  = new ColorRGBA(1.0f,  0.9f, 0.8f, 1f);
     private static final ColorRGBA NIGHT_COLOR = new ColorRGBA(0f,    0f,    0f,   1f);
 
+    /** Fixed step interval for the discrete ticker (2 updates / second). */
+    private static final long TICK_MS = 500L;
+    private static final float TICK_SECONDS = TICK_MS / 1000f;
+
     private final Geometry cube;
     private final DirectionalLight light;
 
     private float angleDeg = 0f; // 0 = dawn, 90 = noon, 180 = dusk, 180-360 = night
+
+    private volatile boolean running = false;
+    private Thread ticker;
 
     /** Convenience constructor — same defaults as sun.js (170 orbit, ~1.04 cube, 400 falloff, 12 min period). */
     public Sun(AssetManager assetManager, Node rootNode) {
@@ -35,7 +45,7 @@ public class Sun {
     public Sun(AssetManager assetManager, Node rootNode, float size, float rotationPeriodSeconds) {
         this.rotationPeriodSeconds = rotationPeriodSeconds;
         loadTime(); // try to load saved time on startup
-        
+
         //─── Visible cube ────────────────────────────────────────────────
         Box box = new Box(size, size, size);
         cube = new Geometry("SunCube", box);
@@ -57,37 +67,32 @@ public class Sun {
     }
 
     /**
-     * Advances the orbit and repositions/recolors the sun.
-     *
-     * @param tpf                time per frame
-     * @param playerTrueWorldPos player's TRUE world position (e.g. what
-     *                           PlayerApi.getPosition()/cam - rootNode.translation
-     *                           gives you — NOT raw cam.getLocation()).
-     *                           Because cube/lightCarrier are direct children
-     *                           of rootNode, setting their local translation
-     *                           to a "true world" coordinate lands them in
-     *                           the correct render-space spot automatically
-     *                           — same math SceneApi.setPosition relies on.
+     * One discrete step (half a second of orbit). Must run on the render thread.
      */
-    public void update(float tpf, Vector3f playerTrueWorldPos) {
+    public void step(Vector3f playerTrueWorldPos) {
         float degPerSecond = 360f / rotationPeriodSeconds;
-        angleDeg = (angleDeg + degPerSecond * tpf) % 360f;
+        angleDeg = (angleDeg + degPerSecond * TICK_SECONDS) % 360f;
+        applyPose(playerTrueWorldPos);
+    }
+
+    /**
+     * Reposition / recolor from current {@link #angleDeg} without advancing time.
+     * Safe to call every frame if you still want continuous following of the player.
+     */
+    public void applyPose(Vector3f playerTrueWorldPos) {
         float rad = angleDeg * FastMath.DEG_TO_RAD;
-        var orbitRadius = com.mtsharpgrain.Main.VIEW_DISTANCE*16+36;
+        var orbitRadius = com.mtsharpgrain.Main.VIEW_DISTANCE * 16 + 36;
         float x = playerTrueWorldPos.x + FastMath.cos(rad) * orbitRadius;
         float y = playerTrueWorldPos.y + FastMath.sin(rad) * orbitRadius;
         float z = playerTrueWorldPos.z;
 
-        Vector3f pos = new Vector3f(x, y, z);
-        cube.setLocalTranslation(pos);
-        // For a directional sun: set the light direction based on orbit angle.
-        // The direction vector is the direction FROM which the light shines.
-        // We point it roughly from the sun toward the scene (player).
+        cube.setLocalTranslation(x, y, z);
+
+        // Direction FROM which the light shines (sun toward scene).
         Vector3f dir = new Vector3f(-FastMath.cos(rad), -FastMath.sin(rad), 0f).normalizeLocal();
         light.setDirection(dir);
 
         ColorRGBA c = colorForAngle(angleDeg);
-        // Make cube brighter and unshaded (so it's always visible): amplify color a bit.
         ColorRGBA bright = new ColorRGBA(
             Math.min(1f, c.r * 2f),
             Math.min(1f, c.g * 2f),
@@ -96,6 +101,55 @@ public class Sun {
         );
         cube.getMaterial().setColor("Color", bright);
         light.setColor(c);
+    }
+
+    /**
+     * Legacy continuous update (advance by tpf then pose). Prefer the ticker.
+     */
+    public void update(float tpf, Vector3f playerTrueWorldPos) {
+        float degPerSecond = 360f / rotationPeriodSeconds;
+        angleDeg = (angleDeg + degPerSecond * tpf) % 360f;
+        applyPose(playerTrueWorldPos);
+    }
+
+    /**
+     * Start a daemon ticker that advances the sun twice per second and enqueues
+     * the pose update onto the main/render thread.
+     */
+    public void startTicker(Application app, Supplier<Vector3f> posSupplier) {
+        stopTicker();
+        running = true;
+        ticker = new Thread(() -> {
+            while (running) {
+                try {
+                    Thread.sleep(TICK_MS);
+                } catch (InterruptedException e) {
+                    break;
+                }
+                if (!running) break;
+                var pos = posSupplier.get();
+                if (pos == null) continue;
+                app.enqueue(() -> {
+                    step(pos);
+                    return null;
+                });
+            }
+        }, "SunTicker");
+        ticker.setDaemon(true);
+        ticker.start();
+    }
+
+    public void stopTicker() {
+        running = false;
+        if (ticker != null) {
+            ticker.interrupt();
+            try {
+                ticker.join(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            ticker = null;
+        }
     }
 
     private static ColorRGBA colorForAngle(float deg) {
