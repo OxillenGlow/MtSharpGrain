@@ -54,13 +54,14 @@ public class ChunkMeshBuilder {
                                 x + 16 * X, y + 16 * Y, z + 16 * Z, block));
                     }
 
-                    // Face-culling and smoothing: only emit faces adjacent to transparent space and mesh naturally disconnects from air blocks.
-                    boolean px = isAir(world, chunk, X, Y, Z, x + 1, y, z);
-                    boolean nx = isAir(world, chunk, X, Y, Z, x - 1, y, z);
-                    boolean py = isAir(world, chunk, X, Y, Z, x, y + 1, z);
-                    boolean ny = isAir(world, chunk, X, Y, Z, x, y - 1, z);
-                    boolean pz = isAir(world, chunk, X, Y, Z, x, y, z + 1);
-                    boolean nz = isAir(world, chunk, X, Y, Z, x, y, z - 1);
+                    // Face-culling: emit a face when the neighbour is not a full occluder.
+                    // Partial meshes (CubeTiny, stool, plant_pod, …) do not block, so no x-ray.
+                    boolean px = !isFull(world, chunk, X, Y, Z, x + 1, y, z);
+                    boolean nx = !isFull(world, chunk, X, Y, Z, x - 1, y, z);
+                    boolean py = !isFull(world, chunk, X, Y, Z, x, y + 1, z);
+                    boolean ny = !isFull(world, chunk, X, Y, Z, x, y - 1, z);
+                    boolean pz = !isFull(world, chunk, X, Y, Z, x, y, z + 1);
+                    boolean nz = !isFull(world, chunk, X, Y, Z, x, y, z - 1);
 
                     if (!px && !nx && !py && !ny && !pz && !nz) {
                         continue;
@@ -112,14 +113,11 @@ public class ChunkMeshBuilder {
     // —— Geometry helper ——————————————————————————————————————————
 
     /**
-     * Builds the {@link Geometry} for one block according to its
-     * {@code meshBuilder} type. "Py" keeps the original face-culled
-     * PyBall mesh; the "Cube*" variants build a simple {@link Box}.
-     *
-     * Box geometries are centered in their 1x1x1 grid cell via the local
-     * translation offset baked into the returned geometry's name-relative
-     * position; CubeTall/CubeFlat are floor-aligned (sit on the cell's
-     * bottom face) rather than vertically centered.
+     * Builds the {@link Geometry} for one block according to its {@code meshBuilder}.
+     * {@code px}/{@code nx}/… are true when that neighbour is <em>not</em> a full
+     * occluder (air or any non-{@code Cube}/{@code Py} mesh), so the face should be drawn.
+     * "Py" uses face-culled {@link PyBallJmeMesh}; "Cube*" / stool / plant_pod build boxes.
+     * Box geometries are centered (or floor-aligned for Tall/Flat) inside the 1×1×1 cell.
      */
     private static Geometry buildGeometry(String meshBuilder, int x, int y, int z,
                                            boolean px, boolean py, boolean pz,
@@ -283,16 +281,19 @@ public class ChunkMeshBuilder {
     // —— Face-visibility helper ———————————————————————————————————————
 
     /**
-     * Returns true when the neighbouring position is transparent,
-     * meaning the face between the two blocks should be rendered.
-     * Positions outside this chunk are resolved with {@link WorldAccess#getBlockAt}.
+     * True when the neighbouring cell is a full occluder ({@code "Cube"} or {@code "Py"}).
+     * Air and partial meshes return false → the face toward them is rendered.
+     * Out-of-chunk positions go through {@link WorldAccess#getBlockAt}.
      */
-    private static boolean isAir(WorldAccess world, BufferedChunk chunk,
-                                 int cx, int cy, int cz, int x, int y, int z) {
+    private static boolean isFull(WorldAccess world, BufferedChunk chunk,
+                                  int cx, int cy, int cz, int x, int y, int z) {
+        int id;
         if (x >= 0 && x < 16 && y >= 0 && y < 16 && z >= 0 && z < 16) {
-            return BlockRegistry.isAir(chunk.get(x, y, z));
+            id = chunk.get(x, y, z);
+        } else {
+            id = world.getBlockAt((cx << 4) + x, (cy << 4) + y, (cz << 4) + z);
         }
-        return BlockRegistry.isAir(world.getBlockAt((cx << 4) + x, (cy << 4) + y, (cz << 4) + z));
+        return BlockRegistry.isFull(id);
     }
 
     /** @return True if this block's diffuse alpha is less than fully opaque (e.g. Glass). */

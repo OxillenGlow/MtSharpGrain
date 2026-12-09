@@ -385,6 +385,35 @@ public final class BlockRegistry {
         return id == ID_AIR || id == ID_RESERVED;
     }
 
+    /**
+     * True when the block fully occupies its cell and can occlude neighboring faces.
+     * Only {@code "Cube"} and {@code "Py"} mesh builders are full; partial meshes
+     * (tiny / tall / flat / stool / plant_pod, …) are not. Air and reserved are never full.
+     * Mod blocks use the same rule via their registered builder type.
+     */
+    public static boolean isFull(int id) {
+        if (isAir(id)) return false;
+        var def = get(id);
+        if (def != null) {
+            return isFullMeshBuilder(def.meshBuilder());
+        }
+        try {
+            var registry = DynamicBlockRegistry.getInstance();
+            if (registry != null) {
+                return registry.getBuilderFor(id)
+                        .map(BlockRegistry::isFullMeshBuilder)
+                        .orElse(true); // unknown → treat as full (no accidental holes)
+            }
+        } catch (Throwable ignored) {
+            // fall through
+        }
+        return true;
+    }
+
+    private static boolean isFullMeshBuilder(String meshBuilder) {
+        return "Cube".equals(meshBuilder) || "Py".equals(meshBuilder);
+    }
+
     // Prevent instantiation — this is a pure static registry.
     private BlockRegistry() {}
 }
