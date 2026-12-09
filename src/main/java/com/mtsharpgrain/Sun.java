@@ -115,6 +115,7 @@ public class Sun {
     /**
      * Start a daemon ticker that advances the sun twice per second and enqueues
      * the pose update onto the main/render thread.
+     * Camera / spatial reads happen only inside the enqueued task.
      */
     public void startTicker(Application app, Supplier<Vector3f> posSupplier) {
         stopTicker();
@@ -127,10 +128,11 @@ public class Sun {
                     break;
                 }
                 if (!running) break;
-                var pos = posSupplier.get();
-                if (pos == null) continue;
                 app.enqueue(() -> {
-                    step(pos);
+                    var pos = posSupplier.get();
+                    if (pos != null) {
+                        step(pos);
+                    }
                     return null;
                 });
             }
