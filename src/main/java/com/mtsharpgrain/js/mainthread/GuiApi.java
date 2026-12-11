@@ -143,13 +143,16 @@ public class GuiApi {
 
     // ── Java-facing: draw + click drain (NOT exported to JS) ───────────────
 
-    /** Copies Master.tic()'s push/font/size/color/align/text call shape. */
+    /** Draws mod GUI elements while preserving the caller's text styling. */
     public void draw(IGui gui) {
         lock.lock();
         try {
         if (canDraw) {
             List<GuiElement> snapshot = new ArrayList<>(drawOrder);
-            gui.push(false);
+            ColorRGBA previousColor = gui.getTextColor().clone();
+            float previousSize = gui.getTextSize();
+            String previousHAlign = gui.getTextHAlign();
+            String previousVAlign = gui.getTextVAlign();
             gui.textHAlign("center");
             gui.textVAlign("bottom");
 
@@ -164,7 +167,10 @@ public class GuiApi {
                 });
             }
 
-            gui.pop();
+            gui.textColor(previousColor);
+            gui.textSize(previousSize);
+            gui.textHAlign(previousHAlign);
+            gui.textVAlign(previousVAlign);
         }
         } finally {
             lock.unlock();
