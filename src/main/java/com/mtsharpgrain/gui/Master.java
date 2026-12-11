@@ -68,7 +68,6 @@ public class Master {
 
     public static void tic(SquareIGui gui, ModPackManager modPackManager, Inventory inventory) {
         
-        gui.push(false);
         gui.textFont("DotGothic16/DotGothic16.fnt");
 
         gui.textSize(0.022f);
@@ -78,7 +77,6 @@ public class Master {
 
         if (path != null && (path.equals("launcher") || path.startsWith("launcher/"))) {
             Launcher.draw(gui);
-            gui.pop();
             return;
         }
         
@@ -140,7 +138,6 @@ public class Master {
             modPackManager.disableAllDrawing();
             inventory.draw(gui);
         }
-        gui.pop();
     }
 
     private static void drawPersistentNav(SquareIGui gui, String path) {
@@ -148,7 +145,6 @@ public class Master {
         float byHome  = 0.97f;
         float byMods  = 0.92f;
         float byClose = 0.87f;
-        gui.push(false);
         gui.imageSize(0.03f, 0.03f).imageAlpha(true)
            .imageHAlign("center").imageVAlign("center");
         gui.image("/self/HomeB.png", bx,  byHome, (event, arg) -> {
@@ -205,7 +201,6 @@ public class Master {
         if (hoverClose) {
             tooltip(gui,"Close/Return",bx, byClose);
         }
-        gui.pop();
     }
 
     private static void pixelPanel(SquareIGui gui, float x, float y, float width, float height, ColorRGBA tint) {
@@ -438,7 +433,6 @@ public class Master {
     }
     
     private static void drawBGandButtons(SquareIGui gui) {
-        gui.push(false);
         gui.textHAlign("center");
         gui.textVAlign("center");
         gui.imageSize(1.1f, 1f)
@@ -456,7 +450,6 @@ public class Master {
         });
         gui.imageSize(1f, 0.9f);
 
-        gui.pop();
     }
 
     // ── home: saved mods list, right side ───────────────────────────────
