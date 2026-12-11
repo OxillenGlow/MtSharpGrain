@@ -27,8 +27,6 @@ public class IGuiTest extends SimpleApplication{
     
     @Override
     public void simpleUpdate(float tpf){
-        gui.push(false);
-
         gui.textSize(0.02f);
         gui.textColor(mouseHover?ColorRGBA.Red:ColorRGBA.White);
         gui.textHAlign("left");
