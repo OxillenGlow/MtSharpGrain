@@ -27,7 +27,6 @@ public final class Launcher {
         if (active == null) active = new HashMap<>();
         var path = GameState.guiState;
         card(gui);
-        gui.textFont("DotGothic16/DotGothic16.fnt");
         gui.textHAlign("center");
         gui.textVAlign("center");
         gui.textColor(ColorRGBA.White);
