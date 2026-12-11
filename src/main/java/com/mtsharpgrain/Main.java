@@ -282,7 +282,6 @@ public class Main extends SimpleApplication {
             statsRefreshTimer = 0f;
         }
 
-        gui.textFont("DotGothic16/DotGothic16.fnt");
         gui.textFontStyle("bold");
         gui.textSize(0.022f).textColor(ColorRGBA.White)
                 .textHAlign("right").textVAlign("bottom");
@@ -305,7 +304,6 @@ public class Main extends SimpleApplication {
             gui.destroy();
             gui = SquareIGui.create(assetManager, stateManager, inputManager, guiNode, width, height);
         }
-        gui.textFont("DotGothic16/DotGothic16.fnt");
         gui.textFontStyle("bold");
         gui.textSize(0.02f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("bottom");
         gui.textScreen("MtSharpGrain-" + version, 1f, 0.045f, true);
