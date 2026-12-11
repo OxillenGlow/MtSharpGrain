@@ -68,7 +68,6 @@ public class Master {
 
     public static void tic(SquareIGui gui, ModPackManager modPackManager, Inventory inventory) {
         
-        gui.textFont("DotGothic16/DotGothic16.fnt");
 
         gui.textSize(0.022f);
         gui.textHAlign("center");
@@ -624,7 +623,6 @@ public class Master {
     }
     
     private static void tooltip(SquareIGui gui, String message, float x, float y) {
-        gui.textFont("DotGothic16/DotGothic16.fnt");
         float width =  0.025f + message.length() * 0.015f;
         pixelPanel(gui, x + width * 0.5f, y+0.005f, width, 0.052f,
                 new ColorRGBA(0.08f, 0.10f, 0.13f, 0.96f));
