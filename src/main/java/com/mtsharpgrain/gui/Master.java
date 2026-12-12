@@ -595,7 +595,7 @@ public class Master {
             gui.textHAlign("center");
             gui.textVAlign("center");
             gui.textColor(ColorRGBA.Yellow);
-            gui.textSize(0.01f);
+            gui.textSize(0.025f);
             try {
                 var lines = Files.readAllLines(txt);
                 float y = 0.7f;
