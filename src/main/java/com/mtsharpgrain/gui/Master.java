@@ -514,6 +514,9 @@ public class Master {
             System.err.println("drawConsole: inputPlugin is null – call newPlugin() first!");
             return;
         }
+        gui.imageSize(0.38f, 0.4f).imageAlpha(true).imageHAlign("left").imageVAlign("top");
+        gui.image("/cc0/Console.png",0.62f,0.4f);
+        
         // --- 2. History lines ---
         gui.textHAlign("left");
         gui.textVAlign("bottom");
@@ -569,12 +572,9 @@ public class Master {
             false
         );
         
-        gui.textSize(0.015f);
+        gui.textSize(0.02f);
     
         gui.text("YOU:"+console.getCurrentInput() + flash, 0.65f,0.03f, false);
-        gui.imageSize(0.38f, 0.4f).imageAlpha(true).imageHAlign("left").imageVAlign("top");
-
-        gui.image("/cc0/Console.png",0.62f,0.4f);
         gui.zIndex(0f);
     }
 
