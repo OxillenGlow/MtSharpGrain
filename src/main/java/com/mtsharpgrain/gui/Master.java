@@ -33,7 +33,7 @@ public class Master {
     public static Console console = new Console(20); // show up to 20 lines
     private static boolean opened=false;
     private static boolean openedI=false;
-    public static String niceBlocks = "▁▂▃▄▅▆▇█▖▘▝▗";
+    public static String niceBlocks = "▁▂▃▄▅▆▇█";
     private static boolean hoverHome = false;
     private static boolean hoverMods = false;
     private static boolean hoverClose = false;
@@ -88,7 +88,7 @@ public class Master {
             drawBreakPercentage(gui);
             drawConsole(gui);
             gui.textSize(0.025f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("top");
-            gui.textScreen("Press [F] to exit full screen [Escape] to close game."+niceBlocks.charAt(((int) (System.currentTimeMillis()/100))%12), 0.9f, 1f);
+            gui.textScreen("Press [F] to exit full screen [Escape] to close game."+niceBlocks.charAt(((int) (System.currentTimeMillis()/100))%8), 0.9f, 1f);
         } else if ("home".equals(path)) {
             drawPersistentNav(gui, path);
             modPackManager.disableAllDrawing();

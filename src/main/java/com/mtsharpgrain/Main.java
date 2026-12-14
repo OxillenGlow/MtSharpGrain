@@ -28,7 +28,6 @@ import com.mtsharpgrain.node.OnPrintScript;
 import com.mtsharpgrain.node.CommandListener;
 import com.mtsharpgrain.storage.WorldData;
 import com.mtsharpgrain.gui.Inventory;
-import com.mtsharpgrain.newton.*;
 import com.mtsharpgrain.storage.WorldGit;
 import static java.lang.System.out;
 import java.util.logging.Level;
@@ -71,7 +70,7 @@ public class Main extends SimpleApplication {
     private String statsLine = "FPS: --  CPU: --  RAM: --  Screen: --";
     
     
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         AppSettings settings = new AppSettings(true);
         settings.setFullscreen(false);
         settings.setResolution(1280, 720);

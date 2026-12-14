@@ -36,3 +36,4 @@ worlds/*
 
 # Re-ignore the build folder inside src just in case
 src/**/build/
+assets/*

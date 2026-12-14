@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <projectDescription>
 	<name>assets</name>
-	<comment>Project assets created by Buildship.</comment>
+	<comment></comment>
 	<projects>
 	</projects>
 	<buildSpec>
@@ -20,9 +20,16 @@
 		<nature>org.eclipse.jdt.core.javanature</nature>
 		<nature>org.eclipse.buildship.core.gradleprojectnature</nature>
 	</natures>
+	<linkedResources>
+		<link>
+			<name>build_assets_generated_sources_annotationProcessor_java_main</name>
+			<type>2</type>
+			<location>/Users/tliu/Documents/MtSharpGrain/build/assets/generated/sources/annotationProcessor/java/main</location>
+		</link>
+	</linkedResources>
 	<filteredResources>
 		<filter>
-			<id>1776308668074</id>
+			<id>1797213347222</id>
 			<name></name>
 			<type>30</type>
 			<matcher>
@@ -31,4 +38,10 @@
 			</matcher>
 		</filter>
 	</filteredResources>
+	<variableList>
+		<variable>
+			<name>bspSchemaVersion</name>
+			<value>0.1.0</value>
+		</variable>
+	</variableList>
 </projectDescription>
