@@ -289,7 +289,7 @@ public class Inventory {
 
                 // Built-in blocks keep their dedicated artwork. Mod blocks use
                 // the clouds icon tinted with their registered diffuse colour.
-                if (blockId < 0) {
+                if (blockId < 0 || blockId >= ICONS.length) {
                     try {
                         drawModBlockIcon(gui, blockId, 0.02f, y, 0.02f, false);
                     } catch (Exception e) {
@@ -338,7 +338,7 @@ public class Inventory {
             gui.textColor(nameColor);
             gui.textSize(0.027f);
             gui.text(blockName(selected) + " x" + getAmount(selected), 0.5f, 0.1f, null);
-            if (selected < 0) {
+            if (selected < 0 || selected >= ICONS.length) {
                 try {
                     drawModBlockIcon(gui, selected, 0.5f, 0.11f, 0.05f, true);
                 } catch (Exception e) {}
