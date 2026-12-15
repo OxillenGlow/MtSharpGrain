@@ -1,11 +1,18 @@
 // rpg.js
-// Military-green RPG block: place it → expanding debris + AOE damage + terrain clear
+// Military-green RPG block: place it → green rocket streams from player → expanding debris + AOE damage + terrain clear
+// Player gets 1/4 of broken blocks (excluding the RPG itself and air)
 
 var RPG_NAME = "RPG";
 var BLAST_RADIUS = 6;
 var DAMAGE = 51;
 var DEBRIS_COUNT = 42;
 var DEBRIS_LIFE = 2.4;
+
+var ROCKET_SPEED = 50;          // m/s
+var ROCKET_FPS = 6;
+var ROCKET_STEP_MS = Math.round(1000 / ROCKET_FPS); // ~167 ms
+var ROCKET_LENGTH = 1.8;
+var ROCKET_THICK = 0.22;
 
 var rpgId = Matrix.addNew(
     RPG_NAME, "Cube", "{}",
@@ -14,14 +21,36 @@ var rpgId = Matrix.addNew(
     10.0
 );
 
-var pending = [];           // [x,y,z] queued from onBlockChange
+var pending = [];
 var debris = [];
+var rockets = [];
 var animId = null;
+var rocketAnimId = null;
 var gaveAmmo = false;
 
 function detonate(bx, by, bz) {
     var cx = bx + 0.5, cy = by + 0.5, cz = bz + 0.5;
     var r = Math.ceil(BLAST_RADIUS);
+
+    // tally blocks that will be destroyed (skip air + the RPG block itself)
+    var loot = {}; // blockId -> count
+    for (var dx = -r; dx <= r; dx++) {
+        for (var dy = -r; dy <= r; dy++) {
+            for (var dz = -r; dz <= r; dz++) {
+                if (dx * dx + dy * dy + dz * dz > BLAST_RADIUS * BLAST_RADIUS) continue;
+                var wx = bx + dx, wy = by + dy, wz = bz + dz;
+                var id = Block.get(wx, wy, wz);
+                if (id === 0 || id === rpgId) continue;
+                loot[id] = (loot[id] || 0) + 1;
+            }
+        }
+    }
+
+    // give 1/4 of each type
+    for (var idStr in loot) {
+        var give = Math.floor(loot[idStr] / 4);
+        if (give > 0) Inventory.add(+idStr, give);
+    }
 
     // 1. clear terrain (includes the RPG block itself)
     for (var dx = -r; dx <= r; dx++) {
@@ -80,7 +109,7 @@ function detonate(bx, by, bz) {
         }, 20);
     }
 
-    // 3. damage broadcast (death.js + NPCs listen for this exact shape)
+    // 3. damage broadcast
     Mod.send(JSON.stringify({
         messageType: "ranged attack",
         x: cx,
@@ -92,7 +121,80 @@ function detonate(bx, by, bz) {
     }));
 }
 
-// Queue on place; process next frame so the place commits first
+function orientRocket(handle, dx, dy, dz) {
+    var len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 1e-6) return;
+    var nx = dx / len, ny = dy / len, nz = dz / len;
+    var yaw = Math.atan2(nx, nz);
+    var pitch = -Math.asin(Math.max(-1, Math.min(1, ny)));
+    Scene.setRotation(handle, pitch, yaw, 0);
+}
+
+function launchRocket(bx, by, bz) {
+    var p = Player.getPosition();
+    var tx = bx + 0.5, ty = by + 0.5, tz = bz + 0.5;
+
+    var sx = p[0];
+    var sy = p[1] + 1.2;
+    var sz = p[2];
+
+    var dx = tx - sx, dy = ty - sy, dz = tz - sz;
+    var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist < 0.5) {
+        detonate(bx, by, bz);
+        return;
+    }
+
+    var handle = Scene.createRectangle(
+        "rpg_rocket_" + Date.now() + "_" + rockets.length,
+        ROCKET_THICK, ROCKET_THICK, ROCKET_LENGTH
+    );
+    Scene.attachChild(0, handle);
+    Scene.setColor(handle, 0.25, 0.85, 0.28, 1.0);
+    Scene.setPosition(handle, sx, sy, sz);
+    orientRocket(handle, dx, dy, dz);
+
+    rockets.push({
+        handle: handle,
+        x: sx, y: sy, z: sz,
+        tx: tx, ty: ty, tz: tz,
+        bx: bx, by: by, bz: bz,
+        distLeft: dist
+    });
+
+    if (rocketAnimId === null) {
+        var dt = ROCKET_STEP_MS / 1000;
+        rocketAnimId = Engine.setInterval(function () {
+            for (var i = rockets.length - 1; i >= 0; i--) {
+                var r = rockets[i];
+                var rdx = r.tx - r.x, rdy = r.ty - r.y, rdz = r.tz - r.z;
+                var rem = Math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz);
+                var step = ROCKET_SPEED * dt;
+
+                if (rem <= step || rem < 0.35) {
+                    Scene.destroy(r.handle);
+                    rockets.splice(i, 1);
+                    detonate(r.bx, r.by, r.bz);
+                    continue;
+                }
+
+                var inv = 1 / rem;
+                r.x += rdx * inv * step;
+                r.y += rdy * inv * step;
+                r.z += rdz * inv * step;
+                r.distLeft = rem - step;
+                Scene.setPosition(r.handle, r.x, r.y, r.z);
+                orientRocket(r.handle, rdx, rdy, rdz);
+            }
+
+            if (rockets.length === 0) {
+                Engine.clearInterval(rocketAnimId);
+                rocketAnimId = null;
+            }
+        }, ROCKET_STEP_MS);
+    }
+}
+
 Engine.onBlockChange(function (x, y, z, blockId) {
     if (blockId === rpgId) {
         pending.push([x, y, z]);
@@ -107,11 +209,10 @@ Engine.onTick(function (tpf, tag) {
     }
     while (pending.length) {
         var p = pending.shift();
-        detonate(p[0], p[1], p[2]);
+        launchRocket(p[0], p[1], p[2]);
     }
 }, "Update");
 
-// optional: grab more ammo
 Gui.guiWord("[ Get RPG x4 ]", 0.78, 0.22, 0, 0.022, "rpg_ammo");
 Engine.onTick(function (tpf, tag) {
     Inventory.add(rpgId, 4);
