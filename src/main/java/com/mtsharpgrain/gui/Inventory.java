@@ -255,6 +255,7 @@ public class Inventory {
                 mini ? y + size / 2f : y - size / 2f, false);
         gui.textHAlign(mini ? "center" : "left");
         gui.textVAlign("top");
+        gui.textSize(mini ? 0.027f : 0.02f);
     }
 
     /** Draws the list on the left side of the home screen. Click a row to select it. */
