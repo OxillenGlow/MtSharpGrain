@@ -226,8 +226,8 @@ public class Inventory {
     }
 
     /**
-     * Draws the fallback clouds icon for a dynamically registered block,
-     * tinted with its diffuse colour and labelled with its initial.
+     * Draws the fallback clouds icon for blocks without dedicated artwork,
+     * tinted with the block's diffuse colour and labelled with its initial.
      */
     private static void drawModBlockIcon(IGui gui, int blockId, float x, float y,
                                          float size, boolean mini) {
@@ -288,15 +288,15 @@ public class Inventory {
                 ColorRGBA blockColor = blockColor(blockId);
                 ColorRGBA nameColor = isSelected ? ColorRGBA.Green : blockColor;
 
-                // Built-in blocks keep their dedicated artwork. Mod blocks use
-                // the clouds icon tinted with their registered diffuse colour.
+                // Blocks with dedicated artwork keep it; other blocks use
+                // the clouds icon tinted with their diffuse colour.
                 if (blockId < 0 || blockId >= ICONS.length) {
                     try {
                         drawModBlockIcon(gui, blockId, 0.02f, y, 0.02f, false);
                     } catch (Exception e) {
                         // silently ignore missing assets; fall back to text only
                     }
-                } else if (blockId < ICONS.length) {
+                } else {
                     String iconPath = ICONS[blockId];
                     if (iconPath != null && !iconPath.isEmpty()) {
                         try {
@@ -343,7 +343,7 @@ public class Inventory {
                 try {
                     drawModBlockIcon(gui, selected, 0.5f, 0.11f, 0.05f, true);
                 } catch (Exception e) {}
-            } else if (selected < ICONS.length) {
+            } else {
                 String iconPath = ICONS[selected];
                 if (iconPath != null && !iconPath.isEmpty()) {
                     try {
