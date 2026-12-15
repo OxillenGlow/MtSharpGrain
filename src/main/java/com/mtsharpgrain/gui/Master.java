@@ -487,10 +487,13 @@ public class Master {
     private static void drawBreakPercentage(SquareIGui gui) {
         if (!(com.mtsharpgrain.WorldAccess.percent == 0)){
             gui.textHAlign("center");
-            gui.textVAlign("top");
-            gui.textSize(0.02f);
-            gui.textColor(ColorRGBA.Black);
-            gui.text("[breaking/placing]"+ com.mtsharpgrain.WorldAccess.percent +"%", 0.5f, 0.4f, null);
+            gui.textVAlign("center");
+            gui.textSize(0.04f);
+            gui.textColor(ColorRGBA.fromRGBA255(0, 0, 0, 150));
+            gui.textScreen(String.valueOf(niceBlocks.charAt(Math.min((int) (com.mtsharpgrain.WorldAccess.percent / 100.0 * 7), 7))), 0.5f, 0.45f, null);
+            gui.textSize(0.025f);
+            gui.textColor(ColorRGBA.Yellow);
+            gui.textScreen("[breaking/placing]"+ com.mtsharpgrain.WorldAccess.percent +"%", 0.5f, 0.45f, null);
         }
     }
     

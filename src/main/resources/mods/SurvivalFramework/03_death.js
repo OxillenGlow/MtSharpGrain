@@ -50,7 +50,7 @@ function updateHealthHud() {
     var text = "HEALTH: [" + bar + "] [" + pct + "%]";
 
     // left side, small
-    healthHudHandle = Gui.guiWord(text, 0.02, 0.88, 0, 0.013, HEALTH_GUI_TAG);
+    healthHudHandle = Gui.guiWord(text, 0.2, 0.1, 0, 0.02, HEALTH_GUI_TAG);
 
     // mild color feedback
     if (pct > 60) {
