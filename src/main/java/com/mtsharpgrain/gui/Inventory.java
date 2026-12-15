@@ -4,6 +4,7 @@ import com.jme.igui.IGui;
 import com.jme.igui.IGuiMouseEvent;
 import com.jme3.math.ColorRGBA;
 import com.mtsharpgrain.node.BlockRegistry;
+import com.mtsharpgrain.node.DynamicBlockRegistry;
 import org.graalvm.polyglot.HostAccess;
 
 import java.io.IOException;
@@ -197,7 +198,63 @@ public class Inventory {
     }
 
     private static String blockName(int id) {
-        return (id >= 0 && id < NAMES.length) ? NAMES[id] : ("Block " + id);
+        if (id >= 0 && id < NAMES.length) return NAMES[id];
+        DynamicBlockRegistry registry = DynamicBlockRegistry.getInstance();
+        if (registry != null) {
+            return registry.getById(id)
+                    .map(DynamicBlockRegistry.Registration::name)
+                    .filter(name -> name != null && !name.isBlank())
+                    .orElse("Block " + id);
+        }
+        return "Block " + id;
+    }
+
+    /** Resolves the registered diffuse colour for built-in and mod-defined blocks. */
+    private static ColorRGBA blockColor(int id) {
+        BlockRegistry.BlockDef def = BlockRegistry.get(id);
+        if (def != null) return def.diffuse();
+
+        DynamicBlockRegistry registry = DynamicBlockRegistry.getInstance();
+        if (registry != null) {
+            var registration = registry.getById(id);
+            if (registration.isPresent()) {
+                var block = registration.get();
+                return new ColorRGBA(block.dr(), block.dg(), block.db(), block.da());
+            }
+        }
+        return ColorRGBA.White;
+    }
+
+    /**
+     * Draws the fallback clouds icon for a dynamically registered block,
+     * tinted with its diffuse colour and labelled with its initial.
+     */
+    private static void drawModBlockIcon(IGui gui, int blockId, float x, float y,
+                                         float size, boolean mini) {
+        ColorRGBA tint = blockColor(blockId);
+        if (mini) {
+            gui.imageSize(size, size).imageAlpha(true)
+                    .imageHAlign("center").imageVAlign("bottom")
+                    .imageColor(tint);
+        } else {
+            gui.imageSize(size, size).imageAlpha(true)
+                    .imageHAlign("left").imageVAlign("top")
+                    .imageColor(tint);
+        }
+        try {
+            gui.image("/cc0/clouds.png", x, y, false);
+        } finally {
+            gui.imageColor(ColorRGBA.White);
+        }
+
+        gui.textColor(ColorRGBA.White);
+        gui.textSize(mini ? 0.03f : 0.014f);
+        gui.textHAlign("center");
+        gui.textVAlign("center");
+        gui.text(blockName(blockId).substring(0, 1).toUpperCase(), x + (mini ? 0f : size / 2f),
+                mini ? y + size / 2f : y - size / 2f, false);
+        gui.textHAlign(mini ? "center" : "left");
+        gui.textVAlign("top");
     }
 
     /** Draws the list on the left side of the home screen. Click a row to select it. */
@@ -227,35 +284,25 @@ public class Inventory {
                 final int amount = entry.getValue();
                 boolean isSelected = blockId == Master.blockType;
 
-                ColorRGBA nameColor;
-                if (isSelected) {
-                    nameColor = ColorRGBA.Green;
-                } else {
-                    BlockRegistry.BlockDef def = BlockRegistry.get(blockId);
-                    nameColor = def != null ? def.diffuse() : ColorRGBA.White;
-                }
+                ColorRGBA blockColor = blockColor(blockId);
+                ColorRGBA nameColor = isSelected ? ColorRGBA.Green : blockColor;
 
-                // draw icon (if we have one for this id) to the left of the name
-                // Draw the image non-persistent so it is recreated/removed each frame
-                if (blockId >= 0 && blockId < ICONS.length) {
+                // Built-in blocks keep their dedicated artwork. Mod blocks use
+                // the clouds icon tinted with their registered diffuse colour.
+                if (blockId < 0) {
+                    try {
+                        drawModBlockIcon(gui, blockId, 0.02f, y, 0.02f, false);
+                    } catch (Exception e) {
+                        // silently ignore missing assets; fall back to text only
+                    }
+                } else if (blockId < ICONS.length) {
                     String iconPath = ICONS[blockId];
                     if (iconPath != null && !iconPath.isEmpty()) {
                         try {
-                            // place icon slightly left of the text (text x=0.05f)
                             gui.image(iconPath, 0.02f, y, false);
                         } catch (Exception e) {
                             // silently ignore missing assets; fall back to text only
                         }
-                    }
-                } else {
-                    try {
-                        gui.image("/cc0/clouds.png", 0.02f, y, false);
-                        gui.textColor(nameColor);
-                        gui.textHAlign("left");
-                        gui.textVAlign("top");
-                        gui.text(blockName(blockId).substring(0, 1), 0.02f, y, false);
-                    } catch (Exception e) {
-                        // silently ignore missing assets; fall back to text only
                     }
                 }
                 var pointer = isSelected ? " <<":"";
@@ -270,7 +317,7 @@ public class Inventory {
 
                 // "subscript" amount, slightly right and below the thumbnail
                 gui.textColor(ColorRGBA.Gray);
-                gui.textSize(0.02f);
+                gui.textSize(0.023f);
                 gui.text("x" + amount, 0.03f, y - 0.014f, null);
 
                 y -= rowSpacing;
@@ -287,24 +334,23 @@ public class Inventory {
 
         int selected = Master.blockType;
         if (Master.blockType != 0) {
-            BlockRegistry.BlockDef def = BlockRegistry.get(selected);
-            var nameColor = def != null ? def.diffuse() : ColorRGBA.White;
+            ColorRGBA nameColor = blockColor(selected);
             gui.textColor(nameColor);
+            gui.textSize(0.027f);
             gui.text(blockName(selected) + " x" + getAmount(selected), 0.5f, 0.1f, null);
-            if (selected >= 0 && selected < ICONS.length) {
+            if (selected < 0) {
+                try {
+                    drawModBlockIcon(gui, selected, 0.5f, 0.11f, 0.05f, true);
+                } catch (Exception e) {}
+            } else if (selected < ICONS.length) {
                 String iconPath = ICONS[selected];
                 if (iconPath != null && !iconPath.isEmpty()) {
                     try {
-                        gui.imageSize(0.05f, 0.05f).imageAlpha(true).imageHAlign("center").imageVAlign("bottom");
+                        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
+                                .imageHAlign("center").imageVAlign("bottom");
                         gui.image(iconPath, 0.5f, 0.11f, false);
                     } catch (Exception e) {}
                 }
-            } else {
-                try {
-                    gui.imageSize(0.05f, 0.05f).imageAlpha(true).imageHAlign("center").imageVAlign("bottom");
-                    gui.image("/cc0/clouds.png", 0.5f, 0.11f, false);
-                    gui.text(blockName(selected).substring(0, 1), 0.5f, 0.11f, false);
-                } catch (Exception e) {}
             }
         } else {
             gui.text("**No block selected**, press [F] and select from [INVENTORY]", 0.5f, 0.1f, null);
