@@ -297,11 +297,24 @@ public class Main extends SimpleApplication {
         float aspectRatio = (float) width / height;
         cam.setFrustumPerspective(BASE_FOV, aspectRatio, 0.5f, 1200.0f);
         currentFov = BASE_FOV;
+        // Recreate the input plugin after the GUI delegate. App states render in
+        // attachment order, so the input plugin must run after the new GUI delegate
+        // has updated each field's mouse-over state.
+        if (com.mtsharpgrain.gui.Master.inputPlugin != null) {
+            com.mtsharpgrain.gui.Master.inputPlugin.destroy();
+            com.mtsharpgrain.gui.Master.inputPlugin = null;
+        }
+
         if (gui instanceof SquareIGui square) {
             square.reshape(width, height);
         } else if (gui != null) {
             gui.destroy();
             gui = SquareIGui.create(assetManager, stateManager, inputManager, guiNode, width, height);
+        }
+
+        if (gui != null) {
+            com.mtsharpgrain.gui.Master.inputPlugin =
+                    com.jme.igui.extras.IGuiInputFieldsAppState.newPlugin(gui, inputManager, stateManager);
         }
         gui.textFontStyle("bold");
         gui.textSize(0.02f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("bottom");
