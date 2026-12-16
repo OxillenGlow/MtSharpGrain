@@ -13,14 +13,6 @@ Modding solves both as **you** can make your own game without messing with borin
 
 Your imagination is *literally* the limit (and my API).
 
-> [!TIP]
-> **If you are using an AI to help write mods,** paste the "Essential API Reference for
-> AI context" block near the bottom of this page into your prompt along with
-> what you want built. It's a condensed version of every global with just
-> enough signature/behavior info for an AI to write correct code without
-> hallucinating methods that don't exist — much more reliable than pasting
-> this whole wiki page.
-
 > [!IMPORTANT]
 > There are already some mods that come as a default. This means that your mod will be stuffed in a game with other mods, you should first look at the javascript messaging convention the existing mods have *unless* you plan on deleting the existing mods. They also serve as some good examples [[link to code|https://github.com/OxillenGlow/MtSharpGrain/tree/main/src/main/resources/mods]]|[[link to wiki page on default mods|Default js mods]]
 
@@ -1025,10 +1017,8 @@ Engine.onTick(function(tpf, tag) {
 ---
  
 <details>
-<summary><strong>Essential API Reference for AI context (copy-paste block)</strong></summary>
-Paste this into an AI chat along with what you want built, so it has an
-accurate, condensed picture of the API surface without hallucinating:
- 
+<summary><strong>Condensed (copy-paste block)</strong></summary>
+
 ```
 MtSharpGrain JS mod API — condensed reference.
  
