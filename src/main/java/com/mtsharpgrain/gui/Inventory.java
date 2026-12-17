@@ -241,21 +241,15 @@ public class Inventory {
                     .imageHAlign("left").imageVAlign("top")
                     .imageColor(tint);
         }
-        try {
-            gui.image("/cc0/clouds.png", x, y, false);
-        } finally {
-            gui.imageColor(ColorRGBA.White);
-        }
-
+        
+        gui.image("/cc0/clouds.png", x, y, false);
         gui.textColor(ColorRGBA.White);
-        gui.textSize(mini ? 0.03f : 0.014f);
+        gui.textSize(mini ? 0.04f : 0.018);
         gui.textHAlign("center");
         gui.textVAlign("center");
-        gui.text(blockName(blockId).substring(0, 1).toUpperCase(), x + (mini ? 0f : size / 2f),
-                mini ? y + size / 2f : y - size / 2f, false);
+        gui.text(blockName(blockId).substring(0, 1).toUpperCase(),x,y,false);
         gui.textHAlign(mini ? "center" : "left");
         gui.textVAlign("top");
-        gui.textSize(mini ? 0.027f : 0.02f);
     }
 
     /** Draws the list on the left side of the home screen. Click a row to select it. */
