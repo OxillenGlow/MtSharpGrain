@@ -244,7 +244,7 @@ public class Inventory {
         
         gui.image("/cc0/clouds.png", x, y, false);
         gui.textColor(ColorRGBA.White);
-        gui.textSize(mini ? 0.04f : 0.018);
+        gui.textSize(mini ? 0.04f : 0.018f);
         gui.textHAlign("center");
         gui.textVAlign("center");
         gui.text(blockName(blockId).substring(0, 1).toUpperCase(),x,y,false);
