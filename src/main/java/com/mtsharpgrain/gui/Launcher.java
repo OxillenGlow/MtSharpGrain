@@ -395,10 +395,5 @@ public final class Launcher {
             if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) action.run();
             return true;
         });
-        gui.textHAlign("center");
-        gui.textVAlign("center");
-        gui.textSize(Math.min(0.02f, h * 0.45f));
-        gui.textColor(ColorRGBA.White);
-        gui.text(label, x, y, false);
     }
 }
