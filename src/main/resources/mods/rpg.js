@@ -195,11 +195,8 @@ function launchRocket(bx, by, bz) {
     }
 }
 
-Engine.onBlockChange(function (x, y, z, blockId) {
-    if (blockId === rpgId) {
-        pending.push([x, y, z]);
-    }
-    return true;
+Matrix.setListener(rpgId, "place", function (x, y, z, blockId) {
+    launchRocket(x, y, z);
 });
 
 Engine.onTick(function (tpf, tag) {

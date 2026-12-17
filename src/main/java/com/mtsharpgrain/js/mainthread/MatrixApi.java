@@ -140,7 +140,7 @@ public final class MatrixApi {
      * broken or its chunk is unloaded.
      */
     @HostAccess.Export
-    public void setListener(int blockId, String event, Object fn) {
+    public void setListener(int blockId, String event, Value fn) {
         if (!(fn instanceof Value v) || !v.canExecute()) {
             throw new IllegalArgumentException("setListener expects a function");
         }
