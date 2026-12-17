@@ -588,7 +588,7 @@ public class Master {
                 .imageAlpha(true)
                 .imageHAlign("center")
                 .imageVAlign("center");
-            gui.image("start.png", 0.5f, 0.5f);
+            gui.imageScreen("start.png", 0.5f, 0.5f);
         } catch (Exception e) {}
 
         // ── yellow text from start.txt ─────────────────────────────────────
@@ -603,7 +603,7 @@ public class Master {
                 var lines = Files.readAllLines(txt);
                 float y = 0.7f;
                 for (var line : lines) {
-                    gui.text(line, 0.5f, y, null);
+                    gui.textScreen(line, 0.5f, y, null);
                     y -= 0.04f;
                 }
             } catch (IOException e) {
@@ -616,7 +616,7 @@ public class Master {
         gui.textVAlign("bottom");
         gui.textColor(ColorRGBA.Red);
         gui.textSize(0.05f);
-        gui.text("[ Play Now ]", 0.95f, 0.08f, (event, arg) -> {
+        gui.textScreen("[ Play Now ]", 0.5f, 0.02f, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
                 WorldData.set("startScreened", "true");
                 GameState.navigateTo("home");
