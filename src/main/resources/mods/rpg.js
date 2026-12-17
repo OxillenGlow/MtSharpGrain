@@ -29,6 +29,7 @@ var rocketAnimId = null;
 var gaveAmmo = false;
 
 function detonate(bx, by, bz) {
+    console.log("[RPG DEBUG] ROCKET DETONATING");
     var cx = bx + 0.5, cy = by + 0.5, cz = bz + 0.5;
     var r = Math.ceil(BLAST_RADIUS);
 
@@ -165,6 +166,7 @@ function launchRocket(bx, by, bz) {
     if (rocketAnimId === null) {
         var dt = ROCKET_STEP_MS / 1000;
         rocketAnimId = Engine.setInterval(function () {
+            console.log("[RPG DEBUG] Rocket animation tick");
             for (var i = rockets.length - 1; i >= 0; i--) {
                 var r = rockets[i];
                 var rdx = r.tx - r.x, rdy = r.ty - r.y, rdz = r.tz - r.z;
@@ -188,7 +190,10 @@ function launchRocket(bx, by, bz) {
             }
 
             if (rockets.length === 0) {
+
+                console.log("[RPG DEBUG] Rocket animation closing");
                 Engine.clearInterval(rocketAnimId);
+                console.log("[RPG DEBUG] Rocket animation closed");
                 rocketAnimId = null;
             }
         }, ROCKET_STEP_MS);
@@ -196,8 +201,22 @@ function launchRocket(bx, by, bz) {
 }
 
 Matrix.setListener(rpgId, "place", function (x, y, z, blockId) {
-    launchRocket(x, y, z);
+    console.log("[RPG DEBUG] PLACE EVENT FIRED!");
+    console.log("[RPG DEBUG] ID: " + blockId);
+    console.log("[RPG DEBUG] Position: " + x + ", " + y + ", " + z);
+
+    try {
+        console.log("[RPG DEBUG] Calling launchRocket");
+
+        launchRocket(x, y, z);
+
+        console.log("[RPG DEBUG] launchRocket returned");
+    } catch (e) {
+        console.error("[RPG DEBUG] launchRocket ERROR: " + e);
+    }
 });
+
+console.log("[RPG DEBUG] Listener registered");
 
 Engine.onTick(function (tpf, tag) {
     if (!gaveAmmo) {
