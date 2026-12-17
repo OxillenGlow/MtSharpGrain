@@ -40,9 +40,10 @@ public class AssetConverter {
     public static File extract(String assetPath, String destPath) throws IOException {
         File destFile = new File(destPath);
 
-        if (destFile.exists()) {
-            return destFile; // already extracted — leave it alone, don't overwrite
-        }
+        //if (destFile.exists()) {
+        //    return destFile; // already extracted — leave it alone, don't overwrite
+        //}
+        // actually, for quick debuging, i want to overwrite it every time, so i can see changes in the assets folder reflected in the extracted file
  
         InputStream is = AssetConverter.class.getResourceAsStream(assetPath);
         if (is == null) {
