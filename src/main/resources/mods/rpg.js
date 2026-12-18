@@ -31,33 +31,16 @@ var gaveAmmo = false;
 function detonate(bx, by, bz) {
     console.log("[RPG DEBUG] ROCKET DETONATING");
     var cx = bx + 0.5, cy = by + 0.5, cz = bz + 0.5;
-    var r = Math.ceil(BLAST_RADIUS);
+    var r = Math.ceil(BLAST_RADIUS); 
+    //forget about loot turns out that takes forever as it is multithreaded and takes as much frames as there are blocks to check, so just do the damage and clear the terrain
 
-    // tally blocks that will be destroyed (skip air + the RPG block itself)
-    var loot = {}; // blockId -> count
-    for (var dx = -r; dx <= r; dx++) {
-        for (var dy = -r; dy <= r; dy++) {
-            for (var dz = -r; dz <= r; dz++) {
-                if (dx * dx + dy * dy + dz * dz > BLAST_RADIUS * BLAST_RADIUS) continue;
-                var wx = bx + dx, wy = by + dy, wz = bz + dz;
-                var id = Block.get(wx, wy, wz);
-                if (id === 0 || id === rpgId) continue;
-                loot[id] = (loot[id] || 0) + 1;
-            }
-        }
-    }
-
-    // give 1/4 of each type
-    for (var idStr in loot) {
-        var give = Math.floor(loot[idStr] / 4);
-        if (give > 0) Inventory.add(+idStr, give);
-    }
-
+    console.log("[RPG DEBUG] BLOCK REMOVAL START");
     // 1. clear terrain (includes the RPG block itself)
     for (var dx = -r; dx <= r; dx++) {
         for (var dy = -r; dy <= r; dy++) {
             for (var dz = -r; dz <= r; dz++) {
                 if (dx * dx + dy * dy + dz * dz <= BLAST_RADIUS * BLAST_RADIUS) {
+                    console.log("[RPG DEBUG] BLOCK REMOVAL"+ (bx + dx) + "," + (by + dy) + "," + (bz + dz));
                     Block.forceSet(bx + dx, by + dy, bz + dz, 0);
                 }
             }
@@ -66,6 +49,7 @@ function detonate(bx, by, bz) {
 
     // 2. visual debris burst
     for (var i = 0; i < DEBRIS_COUNT; i++) {
+        console.log("[RPG DEBUG] DEBRIS SPAWN "+ i);
         var size = 0.18 + Math.random() * 0.28;
         var h = Scene.createCube("rpg_d_" + Date.now() + "_" + i, size);
         Scene.attachChild(0, h);
@@ -89,6 +73,7 @@ function detonate(bx, by, bz) {
     if (animId === null) {
         var step = 1 / 50;
         animId = Engine.setInterval(function () {
+            console.log("[RPG DEBUG] Debris animation tick");
             for (var i = debris.length - 1; i >= 0; i--) {
                 var d = debris[i];
                 d.vy -= 14 * step;

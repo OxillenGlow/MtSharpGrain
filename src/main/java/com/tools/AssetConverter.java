@@ -43,8 +43,7 @@ public class AssetConverter {
         //if (destFile.exists()) {
         //    return destFile; // already extracted — leave it alone, don't overwrite
         //}
-        // actually, for quick debuging, i want to overwrite it every time, so i can see changes in the assets folder reflected in the extracted file
- 
+
         InputStream is = AssetConverter.class.getResourceAsStream(assetPath);
         if (is == null) {
             throw new IOException("Could not find asset at path: " + assetPath);
@@ -56,7 +55,7 @@ public class AssetConverter {
         }
 
         try {
-            Files.copy(is, destFile.toPath()); // no REPLACE_EXISTING — redundant now, but explicit
+            Files.copy(is, destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } finally {
             is.close();
         }
