@@ -316,6 +316,7 @@ public class Main extends SimpleApplication {
             com.mtsharpgrain.gui.Master.inputPlugin =
                     com.jme.igui.extras.IGuiInputFieldsAppState.newPlugin(gui, inputManager, stateManager);
         }
+        gui.textFont("DotGothic16/DotGothic16.fnt");
         gui.textFontStyle("bold");
         gui.textSize(0.02f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("bottom");
         gui.textScreen("MtSharpGrain-" + version, 1f, 0.045f, true);
