@@ -8,6 +8,9 @@ import com.mtsharpgrain.js.mainthread.EngineAccess;
 /**
  * Exposes block operations to JS. Validated edits go through WorldAccess;
  * forceSet remains an explicit direct render-invalidation path.
+ *
+ * {@link #getBlock} is a concurrent read of already-loaded chunk data and does
+ * not hop through the render thread.
  */
 public class BlockApi {
 
@@ -39,7 +42,7 @@ public class BlockApi {
         }
     }
 
-    // This is raw and needs to be done in render thead. 
+    // This is raw and needs to be done in render thead.
     @HostAccess.Export
     public void forceSetBlock(int x, int y, int z, int blockId) {
         engine.post(() -> {
@@ -50,8 +53,12 @@ public class BlockApi {
         });
     }
 
+    /**
+     * Concurrent-safe read of a loaded chunk. Returns 0 (air) if the chunk is
+     * not currently in memory — does not generate or enqueue onto the render thread.
+     */
     @HostAccess.Export
     public int getBlock(int x, int y, int z) {
-        return engine.call(() -> worldAccess.getBlockAt(x, y, z));
+        return worldAccess.getBlockAtIfLoaded(x, y, z);
     }
 }
