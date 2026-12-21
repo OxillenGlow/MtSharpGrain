@@ -32,8 +32,26 @@ function detonate(bx, by, bz) {
     console.log("[RPG DEBUG] ROCKET DETONATING");
     var cx = bx + 0.5, cy = by + 0.5, cz = bz + 0.5;
     var r = Math.ceil(BLAST_RADIUS); 
-    //forget about loot turns out that takes forever as it is multithreaded and takes as much frames as there are blocks to check, so just do the damage and clear the terrain
+    
+    var loot = {}; // blockId -> count
+    for (var dx = -r; dx <= r; dx++) {
+        for (var dy = -r; dy <= r; dy++) {
+            for (var dz = -r; dz <= r; dz++) {
+                if (dx * dx + dy * dy + dz * dz > BLAST_RADIUS * BLAST_RADIUS) continue;
+                var wx = bx + dx, wy = by + dy, wz = bz + dz;
+                var id = Block.get(wx, wy, wz);
+                if (id === 0 || id === rpgId) continue;
+                loot[id] = (loot[id] || 0) + 1;
+            }
+        }
+    }
 
+    // give 1/4 of each type
+    for (var idStr in loot) {
+        var give = Math.floor(loot[idStr] / 4);
+        if (give > 0) Inventory.add(+idStr, give);
+    }
+    
     console.log("[RPG DEBUG] BLOCK REMOVAL START");
     // 1. clear terrain (includes the RPG block itself)
     for (var dx = -r; dx <= r; dx++) {
