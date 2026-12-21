@@ -15,10 +15,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Java-side player inventory. Tracks how many of each block type the player
@@ -36,9 +37,9 @@ import java.util.Properties;
  * only touch the in-memory map, onClose() is the only thing that writes to
  * disk (worlds/<world>/inventory.xml).
  *
- * Like every other JS-bound registry in this project (NodeRegistry, GuiApi,
- * TickRegistry...), this is NOT thread-safe on purpose - every call (from
- * Java or from JS) is expected to happen on the render/main thread.
+ * Counts use ConcurrentHashMap + AtomicInteger so background mod threads can
+ * call get/add/remove without app.enqueue. GUI draw still runs on the render
+ * thread and snapshots entries before iterating.
  */
 public class Inventory {
 
@@ -63,7 +64,7 @@ public class Inventory {
         "/cc0/glass.png"                  // 10 Glass
     };
 
-    private final LinkedHashMap<Integer, Integer> counts = new LinkedHashMap<>();
+    private final ConcurrentHashMap<Integer, AtomicInteger> counts = new ConcurrentHashMap<>();
     private final Path saveFile;
 
     public Inventory(String worldFolder) {
@@ -84,7 +85,7 @@ public class Inventory {
             try {
                 int id = Integer.parseInt(key);
                 int amount = Integer.parseInt(props.getProperty(key));
-                if (amount > 0) counts.put(id, amount);
+                if (amount > 0) counts.put(id, new AtomicInteger(amount));
             } catch (NumberFormatException ignore) {
                 // corrupted/foreign key - skip it rather than crash the whole load
             }
@@ -94,8 +95,11 @@ public class Inventory {
     /** Flushes the in-memory buffer to disk. Java-only - call once at app shutdown. */
     public void onClose() {
         Properties props = new Properties();
-        for (Map.Entry<Integer, Integer> e : counts.entrySet()) {
-            props.setProperty(String.valueOf(e.getKey()), String.valueOf(e.getValue()));
+        for (var e : counts.entrySet()) {
+            int amount = e.getValue().get();
+            if (amount > 0) {
+                props.setProperty(String.valueOf(e.getKey()), String.valueOf(amount));
+            }
         }
         Path temp = saveFile.resolveSibling(saveFile.getFileName() + ".tmp");
         try {
@@ -129,22 +133,11 @@ public class Inventory {
     }
 
     private boolean pickup(int blockId) {
-        Integer have = counts.get(blockId);
-        if (have == null) {
-            if (counts.size() >= MAX_TYPES) return false; // no room for a new TYPE
-            counts.put(blockId, 1);
-        } else {
-            counts.put(blockId, have + 1);
-        }
-        return true;
+        return addItem(blockId, 1);
     }
 
     private boolean spend(int blockId) {
-        Integer have = counts.get(blockId);
-        if (have == null || have <= 0) return false; // nothing to place
-        if (have == 1) counts.remove(blockId);
-        else counts.put(blockId, have - 1);
-        return true;
+        return removeItem(blockId, 1);
     }
 
     // ── JS-facing API (bound as the "Inventory" global, same wiring as Block.*) ──
@@ -152,30 +145,45 @@ public class Inventory {
     @HostAccess.Export
     public boolean addItem(int blockId, int amount) {
         if (amount <= 0) return false;
-        Integer have = counts.get(blockId);
-        if (have == null) {
-            if (counts.size() >= MAX_TYPES) return false;
-            counts.put(blockId, amount);
-        } else {
-            counts.put(blockId, have + amount);
+        if (!counts.containsKey(blockId) && counts.size() >= MAX_TYPES) {
+            return false;
         }
-        return true;
+        counts.compute(blockId, (id, cur) -> {
+            if (cur == null) {
+                // re-check capacity inside compute (best-effort under races)
+                if (counts.size() >= MAX_TYPES && !counts.containsKey(id)) {
+                    return null;
+                }
+                return new AtomicInteger(amount);
+            }
+            cur.addAndGet(amount);
+            return cur;
+        });
+        return counts.containsKey(blockId);
     }
 
     @HostAccess.Export
     public boolean removeItem(int blockId, int amount) {
         if (amount <= 0) return false;
-        Integer have = counts.get(blockId);
-        if (have == null || have < amount) return false;
-        if (have.equals(amount)) counts.remove(blockId);
-        else counts.put(blockId, have - amount);
-        return true;
+        var a = counts.get(blockId);
+        if (a == null) return false;
+        while (true) {
+            int have = a.get();
+            if (have < amount) return false;
+            if (have == amount) {
+                if (counts.remove(blockId, a)) return true;
+                a = counts.get(blockId);
+                if (a == null) return false;
+                continue;
+            }
+            if (a.compareAndSet(have, have - amount)) return true;
+        }
     }
 
     @HostAccess.Export
     public int getAmount(int blockId) {
-        Integer have = counts.get(blockId);
-        return have == null ? 0 : have;
+        var a = counts.get(blockId);
+        return a == null ? 0 : a.get();
     }
 
     // ── Selection ────────────────────────────────────────────────────────
@@ -189,10 +197,13 @@ public class Inventory {
         return Master.blockType;
     }
 
-    // ── GUI ────────────────────────────────────────────────────────────[...]
+    // ── GUI ────────────────────────────────────────────────────────────
 
     private List<Map.Entry<Integer, Integer>> sortedEntries() {
-        List<Map.Entry<Integer, Integer>> list = new ArrayList<>(counts.entrySet());
+        List<Map.Entry<Integer, Integer>> list = new ArrayList<>();
+        for (var e : counts.entrySet()) {
+            list.add(Map.entry(e.getKey(), e.getValue().get()));
+        }
         list.sort((a, b) -> b.getValue() - a.getValue()); // most-held first
         return list;
     }

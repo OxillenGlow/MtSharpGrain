@@ -132,6 +132,17 @@ public final class WorldAccess {
     }
 
     /**
+     * Concurrent-safe read of an already-loaded chunk. Does not load, generate,
+     * or touch the render thread. Returns 0 (air) if the chunk is not in {@link #Useful}.
+     * Safe to call from mod virtual threads.
+     */
+    public int getBlockAtIfLoaded(int worldX, int worldY, int worldZ) {
+        var chunk = Useful.get(worldToChunk(worldX, worldY, worldZ));
+        if (chunk == null) return 0;
+        return chunk.get(worldToLocal(worldX), worldToLocal(worldY), worldToLocal(worldZ));
+    }
+
+    /**
      * Requests a validated block change. Validation runs on mod virtual
      * threads; the actual world mutation is committed by
      * {@link #processPendingBlockChanges()} on the render thread.
