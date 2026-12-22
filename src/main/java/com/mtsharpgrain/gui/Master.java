@@ -37,6 +37,9 @@ public class Master {
     private static boolean hoverHome = false;
     private static boolean hoverMods = false;
     private static boolean hoverClose = false;
+    private static boolean hoverHelp = false;
+    private static boolean hoverGithub = false;
+    private static boolean hoverWebsite = false;
     
     public static void init(SquareIGui gui, InputManager inputManager, AppStateManager stateManager){
    
@@ -94,7 +97,6 @@ public class Master {
             modPackManager.disableAllDrawing();
             drawBGandButtons(gui);
             drawViewDistanceSelector(gui);
-            drawHomeNav(gui);
             drawSavedModsList(gui, modPackManager);
             inventory.draw(gui);
             drawConsole(gui);
@@ -200,6 +202,49 @@ public class Master {
         if (hoverClose) {
             tooltip(gui,"Close/Return",bx, byClose);
         }
+
+        // External links and help sit directly beneath the navigation controls.
+        float byHelp = 0.79f;
+        float byGithub = 0.73f;
+        float byWebsite = 0.67f;
+
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
+           .imageHAlign("center").imageVAlign("center");
+        gui.image("/self/HelpB.png", bx, byHelp, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_IN) hoverHelp = true;
+            if (event == IGuiMouseEvent.MOUSE_OUT) hoverHelp = false;
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
+                GameState.navigateTo("startscreen");
+            }
+            return true;
+        });
+        if (hoverHelp) tooltip(gui, "Help ?", bx, byHelp);
+
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
+           .imageHAlign("center").imageVAlign("center");
+        gui.image("/self/GithubB.png", bx, byGithub, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_IN) hoverGithub = true;
+            if (event == IGuiMouseEvent.MOUSE_OUT) hoverGithub = false;
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
+                com.tools.AiGeneratedTools.openWebpage("https://github.com/OxillenGlow/MtSharpGrain");
+                opened = true;
+            }
+            return true;
+        });
+        if (hoverGithub) tooltip(gui, opened ? "Opened!" : "Github source code", bx, byGithub);
+
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
+           .imageHAlign("center").imageVAlign("center");
+        gui.image("/self/WebsiteB.png", bx, byWebsite, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_IN) hoverWebsite = true;
+            if (event == IGuiMouseEvent.MOUSE_OUT) hoverWebsite = false;
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
+                com.tools.AiGeneratedTools.openWebpage("https://oxillenglowdist.itch.io/mt-sharpgrain");
+                openedI = true;
+            }
+            return true;
+        });
+        if (hoverWebsite) tooltip(gui, openedI ? "Opened!" : "Itch.io page", bx, byWebsite);
     }
 
     private static void pixelPanel(SquareIGui gui, float x, float y, float width, float height, ColorRGBA tint) {
@@ -295,36 +340,6 @@ public class Master {
         });
     }
     
-    // ── Navigation: home -> home/modview ────────────────────────────────
-    private static void drawHomeNav(SquareIGui gui) {
-        gui.textHAlign("right");
-        gui.textVAlign("top");
-        gui.textColor(ColorRGBA.White);
-        gui.textSize(0.027f);
-        gui.text("Help ?", 0.95f, 0.98f, (event, arg) -> {
-            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
-                GameState.navigateTo("startscreen");
-            }
-            return true;
-        });
-        gui.textColor(opened? ColorRGBA.Green:ColorRGBA.Blue);
-        gui.text(opened? "Opened!" :"Github source code", 0.95f, 0.94f, (event, arg) -> {
-            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
-                com.tools.AiGeneratedTools.openWebpage("https://github.com/OxillenGlow/MtSharpGrain");
-                opened = true;
-            }
-            return true;
-        });
-        gui.textColor(openedI? ColorRGBA.Green:ColorRGBA.Blue);
-        gui.text(openedI? "Opened!" :"Itch.io page", 0.95f, 0.9f, (event, arg) -> {
-            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
-                com.tools.AiGeneratedTools.openWebpage("https://oxillenglowdist.itch.io/mt-sharpgrain");
-                openedI = true;
-            }
-            return true;
-        });
-    }
-
     // ── home/modview: table of mods with enable/disable ────────────────
     private static void drawModTable(String worldName, SquareIGui gui, ModPackManager modPackManager) {
         String effectiveWorldName = (worldName == null || worldName.isEmpty()) ? "my_world" : worldName;
@@ -622,13 +637,16 @@ public class Master {
     }
     
     private static void tooltip(SquareIGui gui, String message, float x, float y) {
-        float width =  0.025f + message.length() * 0.015f;
-        pixelPanel(gui, x + width * 0.5f, y+0.005f, width, 0.052f,
+        float width = 0.025f + message.length() * 0.015f;
+        // The navigation stack is anchored to the right edge, so place its
+        // tooltips to the left instead of drawing them off-screen.
+        float left = x > 0.5f ? x - width - 0.012f : x + 0.012f;
+        pixelPanel(gui, left + width * 0.5f, y + 0.005f, width, 0.052f,
                 new ColorRGBA(0.08f, 0.10f, 0.13f, 0.96f));
         gui.textHAlign("left");
         gui.textVAlign("center");
         gui.textSize(0.025f);
         gui.textColor(ColorRGBA.White);
-        gui.text(message, x + 0.012f, y, false);
+        gui.text(message, left + 0.012f, y, false);
     }
 }
