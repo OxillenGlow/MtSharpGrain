@@ -66,7 +66,9 @@ public class Main extends SimpleApplication {
     private String pendingPath;
     private SquareIGui gui;
     private ModPackManager modPackManager;
-    private float statsRefreshTimer;
+    private Atmosphere atmosphere;
+    private BlockOutline blockOutline;
+    private PlayFeel playFeel;
     private String statsLine = "FPS: --  CPU: --  RAM: --  Screen: --";
     
     
@@ -127,6 +129,12 @@ public class Main extends SimpleApplication {
         dlsr.setShadowZFadeLength(20f);
         viewPort.addProcessor(dlsr);
         rootNode.setShadowMode(com.jme3.renderer.queue.RenderQueue.ShadowMode.CastAndReceive);
+
+        atmosphere = new Atmosphere();
+        atmosphere.attach(this, rootNode);
+        blockOutline = new BlockOutline(assetManager, rootNode);
+        playFeel = new PlayFeel();
+        playFeel.attach(inputManager);
 
         viewPort.setBackgroundColor(new ColorRGBA(247 / 1000f, 45 / 1000f, 0f, 1f));
 
@@ -208,6 +216,8 @@ public class Main extends SimpleApplication {
         });
 
         loaded = true;
+        if (playFeel != null) playFeel.setWorld(worldAccess);
+        if (blockOutline != null) blockOutline.reattach(rootNode);
         var alreadySeen = "true".equals(WorldData.get("startScreened"));
         var hasIntro = Files.exists(worldDir.resolve("start.txt")) || Files.exists(worldDir.resolve("start.png"));
         if (!alreadySeen && hasIntro && "home".equals(thenPath)) {
@@ -231,6 +241,7 @@ public class Main extends SimpleApplication {
             drawSystemStats(tpf);
             // angle advanced by ticker; only re-pose so cube follows camera
             if (sunObject != null) sunObject.applyPose(cam.getLocation());
+            if (atmosphere != null && sunObject != null) atmosphere.apply(sunObject.getAngleDeg());
             return;
         }
 
@@ -251,15 +262,21 @@ public class Main extends SimpleApplication {
         drawSystemStats(tpf);
         for (int[] change : worldAccess.drainCommittedChanges()) {
             renderManagermg.onBlockChanged(change[0], change[1], change[2]);
+            if (blockOutline != null) blockOutline.burst(change[0], change[1], change[2]);
         }
         Vector3f trueWorldPos = cam.getLocation().subtract(rootNode.getLocalTranslation());
         renderManagermg.tick(trueWorldPos.x, trueWorldPos.y, trueWorldPos.z);
+        if (playFeel != null) playFeel.update(cam, rootNode, tpf);
+        if (blockOutline != null && blockSelector != null) {
+            blockOutline.update(cam, blockSelector, com.mtsharpgrain.gui.GameState.isOkPlace());
+        }
         modPackManager.tick(tpf, "Update");
         modPackManager.draw(gui);
         modPackManager.processGuiClicks(tpf);
 
         // angle advanced by ticker; only re-pose so cube follows player
         sunObject.applyPose(trueWorldPos);
+        if (atmosphere != null) atmosphere.apply(sunObject.getAngleDeg());
 
         boolean isMovingFast = isWPressed();
         float targetFov = isMovingFast ? SPRINT_FOV : BASE_FOV;
@@ -274,10 +291,12 @@ public class Main extends SimpleApplication {
             float fps = tpf > 0f ? 1f / tpf : 0f;
             float cpu = SystemStats.processCpuPercent();
             String cpuText = cpu < 0f ? "--" : String.format(Locale.ROOT, "%.0f%%", cpu);
+            int packs = modPackManager == null ? 0 : modPackManager.getSortedPackNames().size();
+            String walk = (playFeel != null && playFeel.isWalking()) ? "walk" : "fly";
             statsLine = String.format(Locale.ROOT,
-                    "fps: %.0f  cpu: %s  ram: %d/%d MB  screen: %dx%d",
+                    "fps: %.0f  cpu: %s  ram: %d/%d MB  %s  mods: %d   G walk  H home  R return",
                     fps, cpuText, SystemStats.usedRamMb(), SystemStats.totalRamMb(),
-                    cam.getWidth(), cam.getHeight());
+                    walk, packs);
             statsRefreshTimer = 0f;
         }
 
@@ -423,6 +442,7 @@ public class Main extends SimpleApplication {
         modPackManager = null;
         inventory = null;
         renderManagermg = null;
+        if (playFeel != null) playFeel.setWorld(null);
         loaded = false;
         worldDir = null;
         GameState.navigateTo("launcher");
