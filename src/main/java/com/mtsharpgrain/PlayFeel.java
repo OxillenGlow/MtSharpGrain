@@ -24,10 +24,13 @@ public final class PlayFeel implements ActionListener {
     private static final float EYE = 1.62f;
 
     private boolean walk;
-    private boolean wantJump;
+    private boolean jumpHeld;
+    private boolean jumpQueued;
     private boolean grounded;
     private float vy;
     private float prevY = Float.NaN;
+    private float prevX = Float.NaN;
+    private float prevZ = Float.NaN;
     private WorldAccess world;
 
     public void attach(InputManager input) {
@@ -48,6 +51,8 @@ public final class PlayFeel implements ActionListener {
         this.world = world;
         this.vy = 0f;
         this.prevY = Float.NaN;
+        this.prevX = Float.NaN;
+        this.prevZ = Float.NaN;
         this.grounded = false;
     }
 
@@ -62,7 +67,10 @@ public final class PlayFeel implements ActionListener {
             case TOGGLE -> {
                 if (!pressed) walk = !walk;
             }
-            case JUMP -> wantJump = pressed;
+            case JUMP -> {
+                if (pressed && !jumpHeld) jumpQueued = true;
+                jumpHeld = pressed;
+            }
             case HOME -> {
                 if (!pressed) saveHome = true;
             }
@@ -99,6 +107,9 @@ public final class PlayFeel implements ActionListener {
                         vy = 0f;
                         prevY = loc.y;
                         cam.setLocation(loc);
+                        prevX = loc.x;
+                        prevY = loc.y;
+                        prevZ = loc.z;
                     } catch (NumberFormatException ignored) {
                     }
                 }
@@ -106,38 +117,78 @@ public final class PlayFeel implements ActionListener {
         }
 
         if (!walk || !GameState.isOkPlace()) {
+            prevX = loc.x;
             prevY = loc.y;
+            prevZ = loc.z;
             vy = 0f;
+            jumpQueued = false;
             return;
         }
 
-        if (Float.isNaN(prevY)) prevY = loc.y;
-        float flyDy = loc.y - prevY;
-        loc.y -= flyDy;
+        if (Float.isNaN(prevY)) {
+            prevX = loc.x;
+            prevY = loc.y;
+            prevZ = loc.z;
+        }
+        loc.y = prevY;
 
         float step = Math.min(0.05f, Math.max(0.001f, tpf));
-        if (wantJump && grounded) {
+        if (jumpQueued && grounded) {
             vy = 8.2f;
             grounded = false;
         }
+        jumpQueued = false;
         vy -= 28f * step;
-        float nextY = loc.y + vy * step;
 
-        var trueFeet = new Vector3f(loc.x, nextY, loc.z).subtract(shift);
-        int x = (int) Math.floor(trueFeet.x);
-        int z = (int) Math.floor(trueFeet.z);
-        int by = (int) Math.floor(trueFeet.y - EYE);
-        int under = world.getBlockAtIfLoaded(x, by, z);
-        if (vy <= 0f && BlockRegistry.isFull(under)) {
-            float top = (by + 1) + EYE + shift.y;
-            loc.y = top + 0.01f;
+        float trueY = prevY - shift.y;
+        int feetY = (int) Math.floor(trueY - EYE);
+        int headY = (int) Math.floor(trueY - 0.15f);
+        float x = resolveAxis(loc.x, prevX, prevZ, feetY, headY, shift, true);
+        float z = resolveAxis(loc.z, prevZ, x, feetY, headY, shift, false);
+        loc.x = x;
+        loc.z = z;
+
+        float nextY = prevY + vy * step;
+        float nextTrueY = nextY - shift.y;
+        int landY = (int) Math.floor(nextTrueY - EYE);
+        int ix = (int) Math.floor(x - shift.x);
+        int iz = (int) Math.floor(z - shift.z);
+        if (vy > 0f && solid(ix, headY + 1, iz)) {
+            vy = 0f;
+            nextY = prevY;
+            grounded = false;
+        } else if (vy <= 0f && solid(ix, landY, iz)) {
+            loc.y = (landY + 1) + EYE + shift.y + 0.01f;
             vy = 0f;
             grounded = true;
+        } else if (!world.isChunkLoaded(ix, landY, iz)) {
+            loc.y = prevY;
+            vy = 0f;
+            grounded = false;
         } else {
             loc.y = nextY;
             grounded = false;
         }
         cam.setLocation(loc);
+        prevX = loc.x;
         prevY = loc.y;
+        prevZ = loc.z;
+    }
+
+    /** Unloaded terrain counts as solid so the camera cannot fall through it. */
+    private boolean solid(int x, int y, int z) {
+        if (world == null || !world.isChunkLoaded(x, y, z)) return true;
+        return BlockRegistry.isFull(world.getBlockAtIfLoaded(x, y, z));
+    }
+
+    private float resolveAxis(float proposed, float kept, float other,
+                              int feetY, int headY, Vector3f shift, boolean alongX) {
+        int ox = (int) Math.floor((alongX ? kept : other) - shift.x);
+        int oz = (int) Math.floor((alongX ? other : kept) - shift.z);
+        int nx = (int) Math.floor((alongX ? proposed : other) - shift.x);
+        int nz = (int) Math.floor((alongX ? other : proposed) - shift.z);
+        if (nx == ox && nz == oz) return proposed;
+        if (solid(nx, feetY, nz) || solid(nx, headY, nz)) return kept;
+        return proposed;
     }
 }

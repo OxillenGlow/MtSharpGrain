@@ -235,6 +235,11 @@ public class ChunkMeshBuilder {
 
     private static final ConcurrentHashMap<Long, Material> MATS = new ConcurrentHashMap<>();
 
+    /** Drop shared materials when a world closes so the next load can rebuild them. */
+    public static void clearMaterialCache() {
+        MATS.clear();
+    }
+
     /**
      * Shared material for registry blocks. Occlusion is quantized so buried faces
      * read darker without a unique material per cell. Mod-only ids stay uncached.

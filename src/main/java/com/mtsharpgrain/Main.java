@@ -69,6 +69,7 @@ public class Main extends SimpleApplication {
     private Atmosphere atmosphere;
     private BlockOutline blockOutline;
     private PlayFeel playFeel;
+    private float statsRefreshTimer;
     private String statsLine = "FPS: --  CPU: --  RAM: --  Screen: --";
     
     
@@ -268,7 +269,7 @@ public class Main extends SimpleApplication {
         renderManagermg.tick(trueWorldPos.x, trueWorldPos.y, trueWorldPos.z);
         if (playFeel != null) playFeel.update(cam, rootNode, tpf);
         if (blockOutline != null && blockSelector != null) {
-            blockOutline.update(cam, blockSelector, com.mtsharpgrain.gui.GameState.isOkPlace());
+            blockOutline.update(cam, blockSelector, com.mtsharpgrain.gui.GameState.isOkPlace(), tpf);
         }
         modPackManager.tick(tpf, "Update");
         modPackManager.draw(gui);
@@ -442,6 +443,7 @@ public class Main extends SimpleApplication {
         modPackManager = null;
         inventory = null;
         renderManagermg = null;
+        ChunkMeshBuilder.clearMaterialCache();
         if (playFeel != null) playFeel.setWorld(null);
         loaded = false;
         worldDir = null;

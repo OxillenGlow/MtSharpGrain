@@ -37,9 +37,9 @@ public final class BlockOutline {
         root.attachChild(flash);
     }
 
-    public void update(Camera cam, BlockSelector selector, boolean show) {
+    public void update(Camera cam, BlockSelector selector, boolean show, float tpf) {
         if (flashTime > 0f) {
-            flashTime -= 0.016f;
+            flashTime -= Math.max(0f, tpf);
             float k = Math.max(0.05f, flashTime / 0.22f);
             flash.setLocalScale(k);
             flash.setCullHint(com.jme3.scene.Spatial.CullHint.Inherit);
@@ -65,6 +65,8 @@ public final class BlockOutline {
         if (frame.getParent() == null) root.attachChild(frame);
         if (flash.getParent() == null) root.attachChild(flash);
     }
+
+    public void burst(int x, int y, int z) {
         flashBase.set(x + 0.5f, y + 0.5f, z + 0.5f);
         flash.setLocalTranslation(flashBase);
         flash.setLocalScale(1f);

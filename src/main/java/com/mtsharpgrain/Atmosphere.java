@@ -19,10 +19,12 @@ public final class Atmosphere {
     private final ColorRGBA fogColor = new ColorRGBA(0.55f, 0.68f, 0.82f, 1f);
     private final ColorRGBA fillColor = new ColorRGBA(0.25f, 0.25f, 0.28f, 1f);
     private ViewPort viewPort;
+    private FilterPostProcessor fpp;
 
     public void attach(com.jme3.app.SimpleApplication app, Node root) {
+        if (fpp != null) return;
         this.viewPort = app.getViewPort();
-        var fpp = new FilterPostProcessor(app.getAssetManager());
+        fpp = new FilterPostProcessor(app.getAssetManager());
         int samples = app.getContext().getSettings().getSamples();
         if (samples > 1) {
             fpp.setNumSamples(samples);
@@ -41,29 +43,29 @@ public final class Atmosphere {
     /** @param angleDeg sun angle, 0 dawn, 90 noon, 180 dusk, then night */
     public void apply(float angleDeg) {
         float s = FastMath.sin(angleDeg * FastMath.DEG_TO_RAD);
-        if (s > 0.25f) {
-            fogColor.set(0.55f, 0.68f, 0.84f, 1f);
-            fog.setFogDistance(96f + 50f * s);
-            fog.setFogDensity(0.5f);
-            fillColor.set(0.16f + 0.22f * s, 0.16f + 0.18f * s, 0.2f + 0.12f * s, 1f);
-        } else if (s > -0.08f) {
-            float u = (s + 0.08f) / 0.33f;
-            fogColor.set(
-                    0.75f + (0.55f - 0.75f) * u,
-                    0.38f + (0.68f - 0.38f) * u,
-                    0.22f + (0.84f - 0.22f) * u,
-                    1f);
-            fog.setFogDistance(48f + 40f * Math.max(0f, u));
-            fog.setFogDensity(1.05f - 0.35f * Math.max(0f, u));
-            fillColor.set(0.28f, 0.14f, 0.08f, 1f);
+        var nightC = new ColorRGBA(0.012f, 0.02f, 0.055f, 1f);
+        var duskC = new ColorRGBA(0.75f, 0.40f, 0.22f, 1f);
+        var dayC = new ColorRGBA(0.55f, 0.68f, 0.84f, 1f);
+        var nightF = new ColorRGBA(0.03f, 0.035f, 0.07f, 1f);
+        var duskF = new ColorRGBA(0.26f, 0.12f, 0.07f, 1f);
+        var dayF = new ColorRGBA(0.34f, 0.32f, 0.30f, 1f);
+        float dist;
+        float dens;
+        if (s < 0f) {
+            float u = s + 1f;
+            fogColor.interpolateLocal(nightC, duskC, u);
+            fillColor.interpolateLocal(nightF, duskF, u);
+            dist = 32f + (58f - 32f) * u;
+            dens = 1.45f + (0.95f - 1.45f) * u;
         } else {
-            float n = Math.min(1f, (-s) / 0.6f);
-            fogColor.set(0.03f * (1f - n) + 0.012f * n, 0.035f, 0.07f + 0.02f * n, 1f);
-            fog.setFogDistance(42f - 10f * n);
-            fog.setFogDensity(1.15f + 0.35f * n);
-            fillColor.set(0.035f, 0.04f, 0.08f, 1f);
+            fogColor.interpolateLocal(duskC, dayC, s);
+            fillColor.interpolateLocal(duskF, dayF, s);
+            dist = 58f + (150f - 58f) * s;
+            dens = 0.95f + (0.42f - 0.95f) * s;
         }
         fog.setFogColor(fogColor);
+        fog.setFogDistance(dist);
+        fog.setFogDensity(dens);
         fill.setColor(fillColor);
         if (viewPort != null) {
             viewPort.setBackgroundColor(fogColor);
