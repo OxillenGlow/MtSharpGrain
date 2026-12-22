@@ -375,7 +375,7 @@ public class Master {
 
             gui.textColor(ColorRGBA.White);
             
-            gui.text("- world/" + effectiveWorldName + "/mod/  " + packName, 0.08f, y, (event, arg) -> {
+            gui.text("- world/" + effectiveWorldName + "/mod/  " + packName, 0.01f, y, (event, arg) -> {
                 if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
                     GameState.navigateTo("home/modview/" + packName);
                 }
@@ -383,7 +383,7 @@ public class Master {
             });
 
             gui.textColor(ColorRGBA.Yellow);
-            gui.text("[Reload mod]", 0.20f, 0.95f, (event, arg) -> {
+            gui.text("[Reload mod]", 0.20f, y, (event, arg) -> {
                 if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
                     try {
                         modPackManager.reloadPack(packName);
