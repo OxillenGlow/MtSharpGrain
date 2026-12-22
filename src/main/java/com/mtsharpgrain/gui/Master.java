@@ -140,11 +140,11 @@ public class Master {
     }
 
     private static void drawPersistentNav(SquareIGui gui, String path) {
-        float bx = 1.03f;
+        float bx = 1.04f;
         float byHome  = 0.97f;
-        float byMods  = 0.92f;
-        float byClose = 0.87f;
-        gui.imageSize(0.03f, 0.03f).imageAlpha(true)
+        float byMods  = 0.91f;
+        float byClose = 0.85f;
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
            .imageHAlign("center").imageVAlign("center");
         gui.image("/self/HomeB.png", bx,  byHome, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_IN) {
@@ -163,9 +163,9 @@ public class Master {
             tooltip(gui,"Home ▇█▇",bx, byHome);
         }
         
-        gui.imageSize(0.03f, 0.03f).imageAlpha(true)
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
            .imageHAlign("center").imageVAlign("center");
-        gui.image("/self/CodeB.png", bx,  byMods, (event, arg) -> {
+        gui.image("/self/ModB.png", bx,  byMods, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_IN) {
                 hoverMods = true;
             }
