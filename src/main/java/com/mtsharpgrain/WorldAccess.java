@@ -131,6 +131,10 @@ public final class WorldAccess {
         return chunk.get(localX, localY, localZ);
     }
 
+    public boolean isChunkLoaded(int worldX, int worldY, int worldZ) {
+        return Useful.containsKey(worldToChunk(worldX, worldY, worldZ));
+    }
+
     /**
      * Concurrent-safe read of an already-loaded chunk. Does not load, generate,
      * or touch the render thread. Returns 0 (air) if the chunk is not in {@link #Useful}.

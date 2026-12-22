@@ -15,6 +15,7 @@ import com.mtsharpgrain.node.BlockRegistry.BlockDef;
 import jme3tools.optimize.GeometryBatchFactory;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ChunkMeshBuilder {
 
@@ -82,7 +83,9 @@ public class ChunkMeshBuilder {
                     }
                     Geometry geo = buildGeometry(meshBuilder, x, y, z, px, py, pz, nx, ny, nz);
 
-                    Material mat = buildMaterial(assetManager, block);
+                    int occluded = (px ? 0 : 1) + (nx ? 0 : 1) + (py ? 0 : 1)
+                            + (ny ? 0 : 1) + (pz ? 0 : 1) + (nz ? 0 : 1);
+                    Material mat = materialFor(assetManager, block, occluded);
                     geo.setMaterial(mat);
                     geo.setLocalTranslation(x + 16 * X, y + 16 * Y, z + 16 * Z);
 
@@ -230,13 +233,32 @@ public class ChunkMeshBuilder {
 
     // —— Material helper ——————————————————————————————————————————
 
+    private static final ConcurrentHashMap<Long, Material> MATS = new ConcurrentHashMap<>();
+
+    /** Drop shared materials when a world closes so the next load can rebuild them. */
+    public static void clearMaterialCache() {
+        MATS.clear();
+    }
+
+    /**
+     * Shared material for registry blocks. Occlusion is quantized so buried faces
+     * read darker without a unique material per cell. Mod-only ids stay uncached.
+     */
+    private static Material materialFor(AssetManager assetManager, int blockId, int occluded) {
+        int level = Math.min(5, Math.max(0, occluded));
+        if (BlockRegistry.get(blockId) == null) {
+            return buildMaterial(assetManager, blockId, level);
+        }
+        long key = (((long) blockId) << 3) | level;
+        return MATS.computeIfAbsent(key, k -> buildMaterial(assetManager, blockId, level));
+    }
+
     /**
      * Builds a {@code Lighting.j3md} material for the given block ID.
      * Ambient is always taken from {@link BlockRegistry#AMBIENT}.
-     * Diffuse, specular, and shininess come from the block's {@link BlockDef};
-     * if none exists the fallback (magenta) is used so missing blocks are obvious.
+     * {@code shadeLevel} darkens diffuse for simple corner occlusion (0 = open).
      */
-    private static Material buildMaterial(AssetManager assetManager, int blockId) {
+    private static Material buildMaterial(AssetManager assetManager, int blockId, int shadeLevel) {
         BlockDef def = BlockRegistry.get(blockId);
 
         ColorRGBA diffuse;
@@ -269,10 +291,16 @@ public class ChunkMeshBuilder {
             }
         }
 
+        float shade = 1f - shadeLevel * (diffuse.a < 1f ? 0.035f : 0.075f);
+        var shaded = diffuse.clone();
+        shaded.r *= shade;
+        shaded.g *= shade;
+        shaded.b *= shade;
+
         Material mat = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         mat.setBoolean("UseMaterialColors", true);
         mat.setColor("Ambient",   BlockRegistry.AMBIENT);
-        mat.setColor("Diffuse",   diffuse);
+        mat.setColor("Diffuse",   shaded);
         mat.setColor("Specular",  specular);
         mat.setFloat("Shininess", shininess);
         return mat;
