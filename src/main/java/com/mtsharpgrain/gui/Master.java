@@ -638,15 +638,11 @@ public class Master {
     
     private static void tooltip(SquareIGui gui, String message, float x, float y) {
         float width = 0.025f + message.length() * 0.015f;
-        // The navigation stack is anchored to the right edge, so place its
-        // tooltips to the left instead of drawing them off-screen.
-        float left = x > 0.5f ? x - width - 0.012f : x + 0.012f;
-        pixelPanel(gui, left + width * 0.5f, y + 0.005f, width, 0.052f,
-                new ColorRGBA(0.08f, 0.10f, 0.13f, 0.96f));
+        pixelPanel(gui, x + width * 0.5f, y+0.005f, width, 0.052f, new ColorRGBA(0.08f, 0.10f, 0.13f, 0.96f));
         gui.textHAlign("left");
         gui.textVAlign("center");
         gui.textSize(0.025f);
         gui.textColor(ColorRGBA.White);
-        gui.text(message, left + 0.012f, y, false);
+        gui.text(message, x + 0.012f, y, false);
     }
 }
