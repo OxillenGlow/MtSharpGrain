@@ -517,10 +517,7 @@ public class Master {
             System.err.println("drawConsole: inputPlugin is null – call newPlugin() first!");
             return;
         }
-        gui.imageSize(0.38f, 0.4f).imageAlpha(true).imageHAlign("left").imageVAlign("top");
-        gui.image("/cc0/Console.png",0.62f,0.4f);
         
-        // --- 2. History lines ---
         gui.textHAlign("left");
         gui.textVAlign("bottom");
         gui.textSize(0.01f);
@@ -535,7 +532,6 @@ public class Master {
             y += 0.025f;
         }
 
-        // --- 3. Input field using the plugin ---
         gui.textHAlign("left");
         gui.textVAlign("bottom");
         gui.textSize(0.08f);
