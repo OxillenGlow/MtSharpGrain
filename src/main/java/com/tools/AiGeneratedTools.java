@@ -77,4 +77,27 @@ public class AiGeneratedTools {
             System.err.println("Could not open folder: " + path + " — " + e.getMessage());
         }
     }
+
+    /** Opens a file in the OS default app (editor for text, etc.). */
+    public static void openFile(Path file) {
+        if (file == null || !Files.exists(file)) {
+            System.err.println("[openFile] missing: " + file);
+            return;
+        }
+        var os = System.getProperty("os.name").toLowerCase();
+        var path = file.toAbsolutePath().toString();
+        ProcessBuilder pb;
+        if (os.contains("win")) {
+            pb = new ProcessBuilder("cmd", "/c", "start", "", path);
+        } else if (os.contains("mac")) {
+            pb = new ProcessBuilder("open", path);
+        } else {
+            pb = new ProcessBuilder("xdg-open", path);
+        }
+        try {
+            pb.start();
+        } catch (IOException e) {
+            System.err.println("Could not open file: " + path + " — " + e.getMessage());
+        }
+    }
 }

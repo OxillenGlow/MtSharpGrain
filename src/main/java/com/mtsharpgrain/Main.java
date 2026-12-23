@@ -28,6 +28,8 @@ import com.mtsharpgrain.node.OnPrintScript;
 import com.mtsharpgrain.node.CommandListener;
 import com.mtsharpgrain.storage.WorldData;
 import com.mtsharpgrain.gui.Inventory;
+import com.mtsharpgrain.gui.FileTree;
+import com.mtsharpgrain.gui.OsFileDrop;
 import com.mtsharpgrain.storage.WorldGit;
 import static java.lang.System.out;
 import java.util.logging.Level;
@@ -149,6 +151,8 @@ public class Main extends SimpleApplication {
         }
 
         com.mtsharpgrain.gui.Master.init(gui, inputManager, stateManager);
+        FileTree.installInput(inputManager);
+        OsFileDrop.install(this);
     }
 
     public void enterWorld(String name, String thenPath) {
@@ -235,6 +239,8 @@ public class Main extends SimpleApplication {
 
     @Override
     public void simpleUpdate(float tpf) {
+        FileTree.ingest(OsFileDrop.drain());
+        FileTree.frame();
 
         if (gui == null) return;
         if (!loaded) {

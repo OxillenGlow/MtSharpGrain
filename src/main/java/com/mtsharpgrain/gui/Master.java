@@ -100,6 +100,11 @@ public class Master {
             drawSavedModsList(gui, modPackManager);
             inventory.draw(gui);
             drawConsole(gui);
+        } else if ("home/files".equals(path)) {
+            drawPersistentNav(gui, path);
+            if (modPackManager != null) modPackManager.disableAllDrawing();
+            if (com.mtsharpgrain.Main.worldDir != null) FileTree.useRoot(com.mtsharpgrain.Main.worldDir);
+            FileTree.draw(gui, 0.46f, 0.46f, 0.88f, 0.78f);
         } else if ("home/modview".equals(path)) {
             drawPersistentNav(gui, path);
             modPackManager.disableAllDrawing();
@@ -363,6 +368,15 @@ public class Master {
             }
             return true;
         });
+        gui.textColor(ColorRGBA.Cyan);
+        gui.text("[File tree]", 0.78f, 0.95f, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT && Main.worldDir != null) {
+                FileTree.useRoot(Main.worldDir);
+                FileTree.reveal(Main.worldDir.resolve("mod"));
+                GameState.navigateTo("home/files");
+            }
+            return true;
+        });
         gui.textSize(0.022f);
         gui.textHAlign("left");
         gui.textVAlign("top");
@@ -443,6 +457,16 @@ public class Master {
                 }
                 return true;
             });
+            gui.textColor(ColorRGBA.Cyan);
+            gui.text("[File tree]", 0.40f, 0.80f, (event, arg) -> {
+                if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT && Main.worldDir != null) {
+                    var packDir = Main.worldDir.resolve("mod").resolve(packName);
+                    FileTree.useRoot(Main.worldDir);
+                    FileTree.reveal(packDir);
+                    GameState.navigateTo("home/files");
+                }
+                return true;
+            });
         }
     }
     
@@ -460,6 +484,14 @@ public class Master {
                 .imageHAlign("center").imageVAlign("center");
         gui.image("/self/PlayB.png", 0.5f, 0.5f, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) FlyCamToggle.enterPlayMode();
+            return true;
+        });
+        gui.textSize(0.02f).textColor(ColorRGBA.Cyan).textHAlign("center").textVAlign("center");
+        gui.text("[File tree]", 0.5f, 0.38f, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT && Main.worldDir != null) {
+                FileTree.useRoot(Main.worldDir);
+                GameState.navigateTo("home/files");
+            }
             return true;
         });
         gui.imageSize(1f, 0.9f);

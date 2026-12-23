@@ -26,6 +26,10 @@ public final class Launcher {
     public static void draw(IGui gui) {
         if (active == null) active = new HashMap<>();
         var path = GameState.guiState;
+        if ("launcher/files".equals(path)) {
+            drawFiles(gui);
+            return;
+        }
         card(gui);
         gui.textHAlign("center");
         gui.textVAlign("center");
@@ -34,6 +38,8 @@ public final class Launcher {
         gui.text("Mt. SharpGrain", 0.5f, 0.86f, false);
         gui.textSize(0.022f);
         gui.textColor(ColorRGBA.fromRGBA255(180, 190, 200, 255));
+        var drop = FileTree.banner();
+        if (!drop.isBlank()) status = drop;
         gui.text(status == null ? "" : status, 0.5f, 0.18f, false);
         if ("launcher/new".equals(path)) drawNew(gui);
         else if ("launcher/clone".equals(path)) drawClone(gui);
@@ -127,12 +133,26 @@ public final class Launcher {
             }
         }, () -> hoverGithub = true, () -> hoverGithub = false);
         smallImageButton(gui, "/self/FileB.png", 0.155f, 0.095f, () -> {
-            if (!busy) com.tools.AiGeneratedTools.openFolder(WorldGit.worldsRoot().getParent());
+            if (!busy) {
+                FileTree.useRoot(WorldGit.worldsRoot().getParent());
+                GameState.navigateTo("launcher/files");
+            }
         }, () -> hoverFolder = true, () -> hoverFolder = false);
 
         if (hoverNewWorld) tooltip(gui, "Create a new standard world", 0.055f, 0.145f);
         if (hoverGithub) tooltip(gui, "Clone a world from a GitHub repository", 0.105f, 0.145f);
-        if (hoverFolder) tooltip(gui, "Open the worlds folder to manage worlds and plug-ins", 0.155f, 0.145f);
+        if (hoverFolder) tooltip(gui, "File tree — worlds, mods, drag files in", 0.155f, 0.145f);
+    }
+
+    private static void drawFiles(IGui gui) {
+        card(gui);
+        FileTree.useRoot(WorldGit.worldsRoot().getParent());
+        FileTree.draw(gui, 0.50f, 0.48f, 0.96f, 0.82f);
+        gui.textHAlign("center").textVAlign("center").textSize(0.02f).textColor(ColorRGBA.White);
+        gui.text("[Back]", 0.08f, 0.94f, (event, arg) -> {
+            if (event == com.jme.igui.IGuiMouseEvent.MOUSE_PRESSED_LEFT) GameState.navigateTo("launcher");
+            return true;
+        });
     }
 
     private static void drawDelete(IGui gui) {
