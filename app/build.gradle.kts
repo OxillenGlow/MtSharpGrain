@@ -24,17 +24,4 @@ dependencies {
     implementation("org.java-websocket:Java-WebSocket:1.5.7")
     implementation(fileTree(mapOf("dir" to rootProject.file("libs"), "include" to listOf("*.jar"))))
 
-    // jME 3.10 requests older SaferAlloc artifacts. Upgrade the Java binding and its matching natives together.
-    constraints {
-        val saferAllocVersion = "0.0.12"
-        implementation("org.ngengine:saferalloc:$saferAllocVersion")
-        for (target in listOf("windows-x86_64", "windows-aarch64", "linux-x86_64", "linux-aarch64",
-                "macos-x86_64", "macos-aarch64", "android", "ios")) {
-            runtimeOnly("org.ngengine:saferalloc-natives-$target:$saferAllocVersion")
-        }
-    }
-    // SaferAlloc 0.0.12 declares both bootstrap modules compileOnly.
-    val nativeBootstrapVersion = "0.1.5"
-    runtimeOnly("org.jmonkeyengine:native-loader:$nativeBootstrapVersion")
-    runtimeOnly("org.jmonkeyengine:native-os:$nativeBootstrapVersion")
 }
