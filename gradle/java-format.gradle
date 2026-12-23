@@ -1,0 +1,37 @@
+import org.eclipse.jdt.core.ToolFactory
+import org.eclipse.jdt.core.compiler.ITerminalSymbols
+
+spotless {
+    java {
+        target "**/*.java"
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+
+        // Eclipse keeps short Javadoc on one line unless its delimiters already span lines.
+        custom 'multiline Javadoc', { String source ->
+            def scanner = ToolFactory.createScanner(true, false, false, '21')
+            scanner.setSource(source.toCharArray())
+            StringBuilder result = new StringBuilder(source.length())
+            int copied = 0
+            int token = scanner.getNextToken()
+            while (token != ITerminalSymbols.TokenNameEOF) {
+                if (token == ITerminalSymbols.TokenNameCOMMENT_JAVADOC) {
+                    int start = scanner.getCurrentTokenStartPosition()
+                    int end = scanner.getCurrentTokenEndPosition() + 1
+                    String comment = source.substring(start, end)
+                    if (!comment.contains('\n')) {
+                        result.append(source, copied, start)
+                        result.append(comment.replaceFirst(/\/\*\*/, '/**\n *').replaceFirst(/\*\//, '\n */'))
+                        copied = end
+                    }
+                }
+                token = scanner.getNextToken()
+            }
+            result.append(source, copied, source.length())
+            return result.toString()
+        }
+
+        eclipse().configFile rootProject.file('.vscode/JME_style.xml')
+    }
+}
