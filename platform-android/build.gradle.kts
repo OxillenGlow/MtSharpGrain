@@ -38,15 +38,19 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
-apply(from = rootProject.file("gradle/libs/android-icon-gen.gradle"))
 
-val generateAndroidLauncherIcons = tasks.register("generateAndroidLauncherIcons") {
-    inputs.file(rootProject.file("icon.png"))
-    outputs.dir(layout.projectDirectory.dir("src/main/res"))
-    doLast {
-        val generator = gradle.extra["generateAndroidIcons"] as groovy.lang.Closure<*>
-        generator.call(rootProject.file("icon.png").path, layout.projectDirectory.dir("src/main/res").asFile.path)
+// The project-specific icon.png is supplied separately. Until it is added, use the
+// Android default launcher icon so debug builds remain reproducible.
+val gameIcon = rootProject.file("icon.png")
+if (gameIcon.isFile) {
+    apply(from = rootProject.file("gradle/libs/android-icon-gen.gradle"))
+    val generateAndroidLauncherIcons = tasks.register("generateAndroidLauncherIcons") {
+        inputs.file(gameIcon)
+        outputs.dir(layout.projectDirectory.dir("src/main/res"))
+        doLast {
+            val generator = gradle.extra["generateAndroidIcons"] as groovy.lang.Closure<*>
+            generator.call(gameIcon.path, layout.projectDirectory.dir("src/main/res").asFile.path)
+        }
     }
+    tasks.named("preBuild").configure { dependsOn(generateAndroidLauncherIcons) }
 }
-
-tasks.named("preBuild").configure { dependsOn(generateAndroidLauncherIcons) }
