@@ -57,7 +57,7 @@ public final class BlockOutline {
             return;
         }
         var sel = selector.selectionFrom(hit, false);
-        frame.setLocalTranslation(sel.x + 0.5f, sel.y + 0.5f, sel.z + 0.5f);
+        frame.setLocalTranslation(sel.x + 0.1f, sel.y + 0.1f, sel.z + 0.1f);
         frame.setCullHint(com.jme3.scene.Spatial.CullHint.Inherit);
     }
 
@@ -67,7 +67,7 @@ public final class BlockOutline {
     }
 
     public void burst(int x, int y, int z) {
-        flashBase.set(x + 0.5f, y + 0.5f, z + 0.5f);
+        flashBase.set(x + 1f, y + 1f, z + 1f);
         flash.setLocalTranslation(flashBase);
         flash.setLocalScale(1f);
         flashTime = 0.22f;

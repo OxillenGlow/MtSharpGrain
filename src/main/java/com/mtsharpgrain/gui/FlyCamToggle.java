@@ -24,8 +24,8 @@ public class FlyCamToggle implements ActionListener {
         inputManager.addListener(this, TOGGLE_FLYCAM);
 
         // Same actions as the stock fly keys: Q rises, Z lowers.
-        inputManager.addMapping(FlyByCamera.FLYCAM_RISE, new KeyTrigger(KeyInput.KEY_SPACE));
-        inputManager.addMapping(FlyByCamera.FLYCAM_LOWER,
+        inputManager.addMapping(com.jme3.input.CameraInput.FLYCAM_RISE, new KeyTrigger(KeyInput.KEY_SPACE));
+        inputManager.addMapping(com.jme3.input.CameraInput.FLYCAM_LOWER,
                 new KeyTrigger(KeyInput.KEY_LSHIFT),
                 new KeyTrigger(KeyInput.KEY_RSHIFT));
 

@@ -8,14 +8,14 @@ var DAMAGE = 51;
 var DEBRIS_COUNT = 42;
 var DEBRIS_LIFE = 2.4;
 
-var ROCKET_SPEED = 50;          // m/s
-var ROCKET_FPS = 6;
-var ROCKET_STEP_MS = Math.round(1000 / ROCKET_FPS); // ~167 ms
+var ROCKET_SPEED = 20;          // m/s
+var ROCKET_FPS = 10;
+var ROCKET_STEP_MS = Math.round(1000 / ROCKET_FPS);
 var ROCKET_LENGTH = 1.8;
 var ROCKET_THICK = 0.22;
 
 var rpgId = Matrix.addNew(
-    RPG_NAME, "Cube", "{}",
+    RPG_NAME, "CubeTiny", "{}",
     0.33, 0.42, 0.18, 1.0,   // diffuse military green
     0.22, 0.28, 0.14, 1.0,   // specular
     10.0

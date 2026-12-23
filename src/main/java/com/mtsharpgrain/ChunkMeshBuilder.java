@@ -152,7 +152,7 @@ public class ChunkMeshBuilder {
                 boxGeo.setLocalTranslation(0.5f, 0.1f, 0.5f);
                 return boxGeo;
             }
-            case "stool": {
+            case "Stool": {
                 // 4 thin legs + 1 flat seat → merged into one Mesh (same technique used in PyBallJmeMesh)
                 final float legHalf = 0.06f;
                 final float legHalfH = 0.40f;   // legs go from y=0 to y=0.80
@@ -189,7 +189,7 @@ public class ChunkMeshBuilder {
                 // no extra local translation needed – the parts already sit correctly inside the cell
                 return stoolGeo;
             }
-            case "plant_pod": {
+            case "Plant_pod": {
                 List<Geometry> parts = new ArrayList<>(2);
                 Box panMesh = new Box(0.48f, 0.06f, 0.48f);
                 Geometry pan = new Geometry("PlantPan", panMesh);
