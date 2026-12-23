@@ -215,15 +215,17 @@ public final class Launcher {
     }
 
     private static void smallTextButton(IGui gui, String label, float x, float y, Runnable action) {
-        pixelPanel(gui, x, y, 0.060f, 0.034f, new ColorRGBA(0.80f, 0.88f, 0.96f, 0.22f));
-        gui.textHAlign("center");
-        gui.textVAlign("center");
-        gui.textSize(0.023f);
-        // text color left to caller (Play=green, Del=red, etc.)
-        gui.text(label, x, y-0.01f, (event, arg) -> {
+        // The panel is the hit target, so its visible padding is clickable too.
+        gui.imageSize(0.060f, 0.034f).imageAlpha(true)
+                .imageHAlign("center").imageVAlign("center")
+                .imageColor(new ColorRGBA(0.80f, 0.88f, 0.96f, 0.22f));
+        gui.image("/cc0/white_pixel.png", x, y, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) action.run();
             return true;
         });
+        gui.imageColor(ColorRGBA.White);
+        gui.textHAlign("center"); gui.textVAlign("center"); gui.textSize(0.023f);
+        gui.text(label, x, y-0.01f, false);
     }
 
     private static void tooltip(IGui gui, String message, float x, float y) {
@@ -403,7 +405,6 @@ public final class Launcher {
                 .imageAlpha(true)
                 .imageHAlign("center")
                 .imageVAlign("center");
-        gui.image("/self/bkgl.png", 0.6f, 0.5f, false);
         gui.image("/self/bkgl.png", 0.6f, 0.5f, false);
     }
     private static void glass(IGui gui, float x, float y, float w, float h, ColorRGBA tint, String label, Runnable action) {

@@ -18,7 +18,7 @@ public class AiGeneratedTools {
         String os = System.getProperty("os.name").toLowerCase();
         ProcessBuilder pb;
 
-        if (os.contains("win")) {
+        if (os.contains("windows")) {
             // Windows requires 'cmd /c start' to launch the default browser
             pb = new ProcessBuilder("cmd", "/c", "start", url);
         } else if (os.contains("mac")) {
@@ -64,7 +64,7 @@ public class AiGeneratedTools {
         var os = System.getProperty("os.name").toLowerCase();
         ProcessBuilder pb;
         var path = dir.toAbsolutePath().toString();
-        if (os.contains("win")) {
+        if (os.contains("windows")) {
             pb = new ProcessBuilder("explorer", path);
         } else if (os.contains("mac")) {
             pb = new ProcessBuilder("open", path);
@@ -78,6 +78,28 @@ public class AiGeneratedTools {
         }
     }
 
+    /** Opens the containing folder and selects the item when supported by the OS. */
+    public static void revealInFolder(Path item) {
+        if (item == null || !Files.exists(item)) {
+            System.err.println("[revealInFolder] missing: " + item); return;
+        }
+        var os = System.getProperty("os.name", "").toLowerCase();
+        var path = item.toAbsolutePath().normalize().toString();
+        ProcessBuilder pb;
+        if (os.contains("windows")) {
+            pb = Files.isDirectory(item) ? new ProcessBuilder("explorer", path)
+                    : new ProcessBuilder("explorer", "/select,", path);
+        } else if (os.contains("mac")) {
+            pb = Files.isDirectory(item) ? new ProcessBuilder("open", path) : new ProcessBuilder("open", "-R", path);
+        } else {
+            // xdg-open cannot portably select a file; open its parent directory instead.
+            var parent = Files.isDirectory(item) ? item : item.getParent();
+            pb = new ProcessBuilder("xdg-open", (parent == null ? item : parent).toString());
+        }
+        try { pb.start(); }
+        catch (IOException e) { System.err.println("Could not reveal item: " + path + " — " + e.getMessage()); }
+    }
+
     /** Opens a file in the OS default app (editor for text, etc.). */
     public static void openFile(Path file) {
         if (file == null || !Files.exists(file)) {
@@ -87,7 +109,7 @@ public class AiGeneratedTools {
         var os = System.getProperty("os.name").toLowerCase();
         var path = file.toAbsolutePath().toString();
         ProcessBuilder pb;
-        if (os.contains("win")) {
+        if (os.contains("windows")) {
             pb = new ProcessBuilder("cmd", "/c", "start", "", path);
         } else if (os.contains("mac")) {
             pb = new ProcessBuilder("open", path);

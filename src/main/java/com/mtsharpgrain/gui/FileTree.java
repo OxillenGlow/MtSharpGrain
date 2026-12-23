@@ -48,6 +48,8 @@ public final class FileTree {
     private static Path hand;
     private static boolean handFromBackpack;
     private static Path hoverDir;
+    private static Path clipboard;
+    private static float treeLeft, treeSplit, treeTop, treeBottom;
     private static boolean active;
     private static boolean inputInstalled;
     private static boolean leftDown;
@@ -138,6 +140,8 @@ public final class FileTree {
             root = norm;
             expanded.clear();
             expanded.add(root.toString());
+            backpack.removeIf(p -> p == null || !p.toAbsolutePath().normalize().startsWith(root));
+            if (clipboard != null && !clipboard.toAbsolutePath().normalize().startsWith(root)) clipboard = null;
             scroll = 0;
             selected = null;
             confirmDelete = false;
@@ -171,6 +175,7 @@ public final class FileTree {
         float top = cy + h * 0.5f;
         float bot = cy - h * 0.5f;
         float split = left + (right - left) * 0.78f;
+        treeLeft = left; treeSplit = split; treeTop = top; treeBottom = bot;
         float rowTop = top - 0.055f;
         float rowBot = bot + 0.050f;
         int visible = Math.max(1, (int) ((rowTop - rowBot) / ROW));
@@ -286,14 +291,24 @@ public final class FileTree {
         panel(gui, (left + split) * 0.5f, cy, split - left, h, new ColorRGBA(0.08f, 0.10f, 0.13f, 0.94f));
         panel(gui, (split + right) * 0.5f, cy, right - split - 0.008f, h, new ColorRGBA(0.07f, 0.09f, 0.12f, 0.94f));
 
-        gui.textHAlign("left").textVAlign("center").textSize(0.016f).textColor(ColorRGBA.White);
-        gui.text(crumb(), left + 0.012f, top - 0.022f, false);
-        gui.textHAlign("right").textSize(0.014f).textColor(ColorRGBA.Yellow);
-        label(gui, "[+ folder]", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
+        gui.textHAlign("left").textVAlign("center").textSize(0.013f).textColor(ColorRGBA.White);
+        var crumbText = crumb();
+        if (crumbText.length() > 42) crumbText = "…" + crumbText.substring(crumbText.length() - 41);
+        gui.text(crumbText, left + 0.012f, top - 0.022f, false);
+        gui.textHAlign("right").textSize(0.013f).textColor(ColorRGBA.Yellow);
+        label(gui, "[+folder]", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
         gui.textColor(ColorRGBA.Cyan);
-        label(gui, "[+ file]", split - 0.10f, top - 0.022f, () -> createFile(currentDir(), "untitled.js", "// new script\n"));
+        label(gui, "[+file]", split - 0.092f, top - 0.022f, () -> createFile(currentDir(), "untitled.js", "// new script\n"));
         gui.textColor(ColorRGBA.Gray);
-        label(gui, "[OS]", split - 0.18f, top - 0.022f, () -> AiGeneratedTools.openFolder(currentDir()));
+        label(gui, "[OS]", split - 0.166f, top - 0.022f, () -> AiGeneratedTools.openFolder(currentDir()));
+        gui.textColor(ColorRGBA.White);
+        label(gui, "[Reveal]", split - 0.232f, top - 0.022f, () -> revealSelected());
+        gui.textColor(ColorRGBA.Yellow);
+        label(gui, "[Dup]", split - 0.315f, top - 0.022f, () -> duplicateSelected());
+        gui.textColor(ColorRGBA.Cyan);
+        label(gui, "[Copy]", split - 0.378f, top - 0.022f, () -> copySelected());
+        gui.textColor(clipboard == null ? ColorRGBA.Gray : ColorRGBA.Green);
+        label(gui, "[Paste]", split - 0.444f, top - 0.022f, () -> pasteClipboard());
 
         hits.clear();
         int from = (int) scroll;
@@ -546,6 +561,15 @@ public final class FileTree {
     private static void invalidate() { cacheAt = 0; }
 
     private static Path dropDest() {
+        // GLFW drops are ingested outside draw(); resolve the previous frame's cursor against visible rows.
+        if (active && root != null && inside(lastX, lastY, treeLeft, treeSplit, treeBottom, treeTop)) {
+            var hit = hitAt(lastY);
+            if (hit != null && hit.path != null) {
+                Path target = hit.kind == Kind.FILE ? hit.path.getParent() : hit.path;
+                if (target != null && target.toAbsolutePath().normalize().startsWith(root)) return target;
+            }
+            if (hoverDir != null && hoverDir.startsWith(root)) return hoverDir;
+        }
         if (active && hoverDir != null && root != null && hoverDir.startsWith(root)) return hoverDir;
         if (active && selected != null && root != null && selected.startsWith(root)) {
             return Files.isDirectory(selected) ? selected : selected.getParent();
@@ -574,8 +598,16 @@ public final class FileTree {
                 status = "Blocked: outside this tree";
                 return;
             }
-            if (from.startsWith(destParent) && !from.getParent().equals(destParent)) {
-                status = "Can't move a folder into itself";
+            if (!from.startsWith(root) || !Files.exists(from)) {
+                status = "Blocked: source is outside this tree or missing";
+                return;
+            }
+            if (Files.isDirectory(from) && destParent.startsWith(from)) {
+                status = "Can't move a folder into itself or a child folder";
+                return;
+            }
+            if (from.getParent() != null && from.getParent().equals(destParent)) {
+                status = "Already in that folder";
                 return;
             }
             var dest = unique(destParent, stem(from), ext(from));
@@ -592,9 +624,12 @@ public final class FileTree {
 
     private static void copyInto(Path destDir, Path src) throws IOException {
         var from = src.toAbsolutePath().normalize();
+        var targetDir = destDir.toAbsolutePath().normalize();
         if (!Files.exists(from)) throw new IOException("missing " + from);
-        Files.createDirectories(destDir);
-        var dest = unique(destDir, stem(from), ext(from));
+        if (Files.isDirectory(from) && targetDir.startsWith(from))
+            throw new IOException("cannot copy a folder into itself or a child folder");
+        Files.createDirectories(targetDir);
+        var dest = unique(targetDir, stem(from), ext(from));
         if (Files.isDirectory(from)) copyTree(from, dest);
         else {
             Files.createDirectories(dest.getParent());
@@ -658,7 +693,8 @@ public final class FileTree {
     }
 
     private static void deleteSelected() {
-        if (selected == null || root == null || selected.equals(root)) {
+        if (selected == null || root == null || selected.equals(root)
+                || !selected.toAbsolutePath().normalize().startsWith(root)) {
             status = "Select a file or folder first";
             return;
         }
@@ -669,9 +705,12 @@ public final class FileTree {
         }
         confirmDelete = false;
         try {
-            deleteTree(selected);
-            backpack.removeIf(p -> p.startsWith(selected));
-            note("Deleted " + name(selected));
+            var deleting = selected.toAbsolutePath().normalize();
+            deleteTree(deleting);
+            backpack.removeIf(p -> p.toAbsolutePath().normalize().startsWith(deleting));
+            expanded.removeIf(p -> Path.of(p).toAbsolutePath().normalize().startsWith(deleting));
+            if (clipboard != null && clipboard.toAbsolutePath().normalize().startsWith(deleting)) clipboard = null;
+            note("Deleted " + name(deleting));
             selected = null;
             invalidate();
         } catch (IOException ex) {
@@ -686,6 +725,52 @@ public final class FileTree {
         }
     }
 
+    private static void duplicateSelected() {
+        if (selected == null || root == null || !selected.toAbsolutePath().normalize().startsWith(root) || !Files.exists(selected)) {
+            status = "Select a file or folder first"; return;
+        }
+        var source = selected.toAbsolutePath().normalize();
+        var parent = source.getParent();
+        if (parent == null) return;
+        try {
+            String base = stem(source) + " copy", extension = ext(source);
+            Path target = parent.resolve(base + extension);
+            int index = 2;
+            while (Files.exists(target)) target = parent.resolve(base + " " + index++ + extension);
+            if (Files.isDirectory(source)) copyTree(source, target); else Files.copy(source, target);
+            selected = target; confirmDelete = false; reveal(target); invalidate();
+            note("Duplicated → " + target.getFileName());
+        } catch (IOException ex) { status = "Duplicate failed: " + ex.getMessage(); }
+    }
+
+    private static void copySelected() {
+        if (selected == null || root == null || !selected.toAbsolutePath().normalize().startsWith(root) || !Files.exists(selected)) {
+            status = "Select a file or folder first"; return;
+        }
+        clipboard = selected.toAbsolutePath().normalize(); confirmDelete = false;
+        note("Copied to file-tree clipboard: " + name(clipboard));
+    }
+
+    private static void pasteClipboard() {
+        if (clipboard == null || !Files.exists(clipboard)) { clipboard = null; status = "Copy a file or folder first"; return; }
+        var dest = currentDir();
+        if (dest == null || root == null || !dest.toAbsolutePath().normalize().startsWith(root)) {
+            status = "Choose a destination folder inside this tree"; return;
+        }
+        try {
+            var source = clipboard.toAbsolutePath().normalize();
+            copyInto(dest, source); confirmDelete = false; invalidate();
+            note("Pasted " + name(source) + " into " + name(dest));
+            expanded.add(dest.toAbsolutePath().normalize().toString());
+        } catch (IOException ex) { status = "Paste failed: " + ex.getMessage(); }
+    }
+
+    private static void revealSelected() {
+        var target = selected != null && Files.exists(selected) ? selected : currentDir();
+        if (target == null) return;
+        AiGeneratedTools.revealInFolder(target); note("Opened in system file browser");
+    }
+
     private static Path currentDir() {
         if (selected != null && Files.isDirectory(selected)) return selected;
         if (selected != null && selected.getParent() != null) return selected.getParent();
@@ -694,10 +779,18 @@ public final class FileTree {
 
     private static void remap(Path from, Path to) {
         for (int i = 0; i < backpack.size(); i++) {
-            var p = backpack.get(i);
-            if (p.equals(from) || p.startsWith(from)) {
-                backpack.set(i, to.resolve(from.relativize(p).toString()));
-            }
+            var p = backpack.get(i).toAbsolutePath().normalize();
+            if (p.equals(from) || p.startsWith(from)) backpack.set(i, to.resolve(from.relativize(p)));
+        }
+        var remapped = new HashSet<String>();
+        for (var key : expanded) {
+            var p = Path.of(key).toAbsolutePath().normalize();
+            remapped.add((p.equals(from) || p.startsWith(from) ? to.resolve(from.relativize(p)) : p).toString());
+        }
+        expanded.clear(); expanded.addAll(remapped);
+        if (clipboard != null) {
+            var p = clipboard.toAbsolutePath().normalize();
+            if (p.equals(from) || p.startsWith(from)) clipboard = to.resolve(from.relativize(p));
         }
     }
 
@@ -745,7 +838,8 @@ public final class FileTree {
     }
 
     private static boolean near(float mx, float x) {
-        return x != 0f && Math.abs(mx - x) < 0.04f;
+        // The Open and BP centers are 0.055 apart, so keep their hitboxes narrower than that.
+        return x != 0f && Math.abs(mx - x) < 0.023f;
     }
 
     private static boolean inside(float x, float y, float l, float r, float b, float t) {
