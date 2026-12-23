@@ -267,10 +267,10 @@
     try { trySpawn(); } catch (e) { console.error("spawn", e); }
   }, 5000);
 
-  // ~2 updates / second
+  // ~5 updates / second
   Engine.setInterval(function () {
     const now = Date.now();
-    const tpf = Math.min(0.55, (now - last) / 1000); // allow larger step at 2 Hz
+    const tpf = Math.min(0.25, (now - last) / 1000); // allow larger step at 5 Hz
     last = now;
     const player = Player.getPosition();
     const dead = [];
@@ -322,7 +322,7 @@
     }
     for (const id of dead) destroyNPC(id, false);
     if (guiMsg && now > guiExpire) { Gui.removeWord(guiMsg); guiMsg = null; }
-  }, 500);
+  }, 200);
 
   Engine.onSpatialLeftClick(function (spatialName) {
     const idName = partToMain[spatialName] || spatialName;
