@@ -103,6 +103,6 @@ Github: https://github.com/fontworks-fonts/DotGothic16 Google fonts: https://fon
 
 #### AI?
 
-Yes, I use claude(and now other ais) a lot, perhaps too much? idk just speeds things up and removes need for constantly checking the API of whatever thing is implemented. Also, to be honest, Claude write code with less bugs and faster than me.
+Yes, I use a bunch of ais a lot, ~ 90% of code here is ai generated, its definitely very useful and helps me a lot. If you have any doubts about using ais for code, look at https://hub.jmonkeyengine.org/t/introducing-jmonkeyengine-v3-10-agent-skill/49732 .
 
 This is only for code, all assets/ideas are human made (not that i use a lot of assets).
