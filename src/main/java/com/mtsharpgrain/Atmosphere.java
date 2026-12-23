@@ -10,7 +10,8 @@ import com.jme3.scene.Node;
 
 /**
  * Distance fog and a fill light that follow the sun angle.
- * Noon is a long cool haze, the horizon goes warm, night pulls in tight and blue.
+ * Noon is a long cool haze, the horizon goes warm at dusk,
+ * night clears almost completely so stars show through the skybox.
  */
 public final class Atmosphere {
 
@@ -30,8 +31,9 @@ public final class Atmosphere {
             fpp.setNumSamples(samples);
         }
         fog.setFogColor(fogColor);
-        fog.setFogDistance(110f);
-        fog.setFogDensity(0.65f);
+        // thinner default than before — long soft haze, not a wall
+        fog.setFogDistance(180f);
+        fog.setFogDensity(0.32f);
         fpp.addFilter(fog);
         viewPort.addProcessor(fpp);
 
@@ -43,25 +45,30 @@ public final class Atmosphere {
     /** @param angleDeg sun angle, 0 dawn, 90 noon, 180 dusk, then night */
     public void apply(float angleDeg) {
         float s = FastMath.sin(angleDeg * FastMath.DEG_TO_RAD);
-        var nightC = new ColorRGBA(0.012f, 0.02f, 0.055f, 1f);
-        var duskC = new ColorRGBA(0.75f, 0.40f, 0.22f, 1f);
-        var dayC = new ColorRGBA(0.55f, 0.68f, 0.84f, 1f);
-        var nightF = new ColorRGBA(0.03f, 0.035f, 0.07f, 1f);
-        var duskF = new ColorRGBA(0.26f, 0.12f, 0.07f, 1f);
-        var dayF = new ColorRGBA(0.34f, 0.32f, 0.30f, 1f);
+        var nightC = new ColorRGBA(0.01f, 0.015f, 0.04f, 1f);
+        var duskC = new ColorRGBA(0.72f, 0.38f, 0.20f, 1f);
+        var dayC = new ColorRGBA(0.58f, 0.70f, 0.86f, 1f);
+        var nightF = new ColorRGBA(0.02f, 0.025f, 0.05f, 1f);
+        var duskF = new ColorRGBA(0.22f, 0.10f, 0.06f, 1f);
+        var dayF = new ColorRGBA(0.30f, 0.28f, 0.26f, 1f);
         float dist;
         float dens;
         if (s < 0f) {
+            // u = 1 at dusk edges (just after sunset / before dawn), 0 at midnight
             float u = s + 1f;
-            fogColor.interpolateLocal(nightC, duskC, u);
-            fillColor.interpolateLocal(nightF, duskF, u);
-            dist = 32f + (58f - 32f) * u;
-            dens = 1.45f + (0.95f - 1.45f) * u;
+            // ease dens down faster than linear so residual haze dies quickly after sunset
+            float haze = u * u;
+            fogColor.interpolateLocal(nightC, duskC, haze);
+            fillColor.interpolateLocal(nightF, duskF, haze);
+            // almost no fog at night — stars / skybox readable
+            dist = 200f + (140f - 200f) * haze;
+            dens = 0.04f + (0.48f - 0.04f) * haze;
         } else {
             fogColor.interpolateLocal(duskC, dayC, s);
             fillColor.interpolateLocal(duskF, dayF, s);
-            dist = 58f + (150f - 58f) * s;
-            dens = 0.95f + (0.42f - 0.95f) * s;
+            // thinner, longer spectacular day haze
+            dist = 100f + (240f - 100f) * s;
+            dens = 0.48f + (0.18f - 0.48f) * s;
         }
         fog.setFogColor(fogColor);
         fog.setFogDistance(dist);
