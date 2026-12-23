@@ -184,7 +184,7 @@ public class Master {
             tooltip(gui,"Open simple mods manager",bx, byMods);
         }
         
-        gui.imageSize(0.03f, 0.03f).imageAlpha(true)
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
            .imageHAlign("center").imageVAlign("center");
         gui.image("/self/X-closeB.png", bx, byClose, (event, arg) -> {
             if (event == IGuiMouseEvent.MOUSE_IN) {
