@@ -151,17 +151,23 @@ tasks.register('generateAppIcons') {
                 javax.imageio.ImageIO.write(img, 'PNG', new File(res, "icon-${size}.png"))
             }
         }
-        // Master PNG for Linux/macOS jpackage
+        // Master PNG (Linux jpackage + ICNS source)
         java.nio.file.Files.copy(
             new File(out, 'icon-512.png').toPath(),
             new File(out, 'icon.png').toPath(),
             java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        // Multi-resolution ICO for Windows jpackage
+
+        // Multi-resolution ICO for Windows jpackage (little-endian header + PNG frames)
         def icoSizes = [16, 32, 48, 64, 128, 256]
         def images = icoSizes.collect { s ->
             javax.imageio.ImageIO.read(new File(out, "icon-${s}.png"))
         }
         writeIco(new File(out, 'icon.ico'), images)
+
+        // macOS jpackage expects .icns (not PNG). Prefer iconutil when available;
+        // otherwise write a minimal ICNS with an ic09 (512px PNG) image.
+        writeIcns(new File(out, 'icon.icns'), new File(out, 'icon-512.png'), out)
+
         logger.lifecycle("Generated app icons under ${out} and ${res}")
     }
 }
@@ -174,36 +180,107 @@ sourceSets {
     }
 }
 
+/**
+ * Write a multi-image ICO with embedded PNG frames.
+ * ICO multi-byte fields are little-endian (DataOutputStream is big-endian — do not use it).
+ */
 static void writeIco(File file, List images) {
-    def baos = new java.io.ByteArrayOutputStream()
-    def data = new java.io.DataOutputStream(baos)
-    // ICONDIR
-    data.writeShort(0) // reserved
-    data.writeShort(1) // type = icon
-    data.writeShort(images.size())
-    def imageBytes = []
-    images.each { img ->
+    def imageBytes = images.collect { img ->
         def png = new java.io.ByteArrayOutputStream()
         javax.imageio.ImageIO.write(img, 'PNG', png)
-        imageBytes << png.toByteArray()
+        png.toByteArray()
     }
-    int offset = 6 + 16 * images.size()
+    int headerSize = 6 + 16 * images.size()
+    def buf = java.nio.ByteBuffer.allocate(headerSize).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    buf.putShort((short) 0)              // reserved
+    buf.putShort((short) 1)              // type = icon
+    buf.putShort((short) images.size())  // count
+    int offset = headerSize
     images.eachWithIndex { img, i ->
         int w = img.width >= 256 ? 0 : img.width
         int h = img.height >= 256 ? 0 : img.height
-        data.writeByte(w)
-        data.writeByte(h)
-        data.writeByte(0) // color count
-        data.writeByte(0) // reserved
-        data.writeShort(1) // planes
-        data.writeShort(32) // bit count
-        data.writeInt(imageBytes[i].length)
-        data.writeInt(offset)
+        buf.put((byte) w)
+        buf.put((byte) h)
+        buf.put((byte) 0)                // color count
+        buf.put((byte) 0)                // reserved
+        buf.putShort((short) 1)          // planes
+        buf.putShort((short) 32)         // bit count
+        buf.putInt(imageBytes[i].length)
+        buf.putInt(offset)
         offset += imageBytes[i].length
     }
-    imageBytes.each { data.write(it) }
-    data.close()
-    file.bytes = baos.toByteArray()
+    def fos = new java.io.FileOutputStream(file)
+    fos.write(buf.array())
+    imageBytes.each { fos.write(it) }
+    fos.close()
+}
+
+/**
+ * Write icon.icns for macOS jpackage.
+ * Prefer native iconutil (best fidelity); fall back to a minimal ICNS with one ic09 PNG.
+ */
+static void writeIcns(File icnsFile, File png512, File workDir) {
+    def iconutilCmd = null
+    ['/usr/bin/iconutil', 'iconutil'].each { cmd ->
+        if (iconutilCmd != null) return
+        try {
+            def p = [cmd, '--help'].execute()
+            p.waitForProcessOutput(new StringBuffer(), new StringBuffer())
+            if (p.exitValue() == 0 || p.exitValue() == 1) {
+                iconutilCmd = cmd
+            }
+        } catch (Exception ignored) {
+        }
+    }
+    if (iconutilCmd != null) {
+        def iconset = new File(workDir, 'AppIcon.iconset')
+        iconset.mkdirs()
+        // Required iconset names for iconutil
+        def mapping = [
+            16 : ['icon_16x16.png'],
+            32 : ['diana.k@example.org', 'icon_32x32.png'],
+            64 : ['ivan.p@example.net'],
+            128: ['icon_128x128.png'],
+            256: ['wendy.h@example.net', 'icon_256x256.png'],
+            512: ['wendy.h@example.net', 'icon_512x512.png'],
+        ]
+        mapping.each { size, names ->
+            def src = new File(workDir, "icon-${size}.png")
+            if (!src.exists()) return
+            names.each { name ->
+                java.nio.file.Files.copy(src.toPath(), new File(iconset, name).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+        def src512 = new File(workDir, 'icon-512.png')
+        if (src512.exists()) {
+            java.nio.file.Files.copy(src512.toPath(),
+                new File(iconset, 'icon_512x512.png').toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            java.nio.file.Files.copy(src512.toPath(),
+                new File(iconset, 'walt.e@example.net').toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        def proc = [iconutilCmd, '-c', 'icns', iconset.absolutePath, '-o', icnsFile.absolutePath].execute()
+        proc.waitForProcessOutput(System.out, System.err)
+        if (proc.exitValue() == 0 && icnsFile.exists()) {
+            return
+        }
+        // fall through to pure-Java ICNS
+    }
+    // Minimal ICNS: file header + one ic09 (512×512 PNG) image
+    // https://en.wikipedia.org/wiki/Apple_Icon_Image_format
+    byte[] png = png512.bytes
+    int fileLen = 8 + 8 + png.length
+    def header = java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.BIG_ENDIAN)
+    header.put('icns'.getBytes('US-ASCII'))
+    header.putInt(fileLen)
+    header.put('ic09'.getBytes('US-ASCII'))  // 512×512 PNG
+    header.putInt(8 + png.length)
+    def fos = new java.io.FileOutputStream(icnsFile)
+    fos.write(header.array())
+    fos.write(png)
+    fos.close()
 }
 
 tasks.named('processResources').configure {
@@ -225,7 +302,8 @@ tasks.register('jpackage') {
         if (os.contains("mac")) {
             type = "dmg"
             extraArgs += ["--java-options", "-XstartOnFirstThread"]
-            iconFile = new File(iconsDir, 'icon.png')
+            // jpackage on macOS expects .icns (resource override is also .icns)
+            iconFile = new File(iconsDir, 'icon.icns')
         } else if (os.contains("win")) {
             type = "exe"
             iconFile = new File(iconsDir, 'icon.ico')
