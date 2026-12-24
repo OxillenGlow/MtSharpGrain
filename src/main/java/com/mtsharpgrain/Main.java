@@ -11,6 +11,11 @@ import com.jme3.renderer.RenderManager;
 import com.jme3.math.ColorRGBA;
 import com.jme3.system.AppSettings;
 import com.jme3.scene.Spatial;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import com.jme3.util.SkyFactory;
 import com.tools.AssetConverter;
 import java.io.File;
@@ -82,10 +87,29 @@ public class Main extends SimpleApplication {
         settings.setTitle("MtSharpGrain-" + version);
         settings.setResizable(true);
         settings.setSamples(4);
+        // jME 3.10 default is ANGLE GLES3; set explicitly to match the Initializer desktop launcher
+        settings.setRenderer(AppSettings.ANGLE_GLES3);
+        settings.setIcons(loadWindowIcons());
         var app = new Main();
         app.setSettings(settings);
         app.setShowSettings(false);
         app.start();
+    }
+
+    /** Window / taskbar icons (16, 32, 128). Missing sizes are skipped. */
+    private static BufferedImage[] loadWindowIcons() {
+        List<BufferedImage> icons = new ArrayList<>();
+        for (var size : new int[] {16, 32, 128}) {
+            var path = "/Icons/icon-" + size + ".png";
+            try (InputStream in = Main.class.getResourceAsStream(path)) {
+                if (in != null) {
+                    icons.add(ImageIO.read(in));
+                }
+            } catch (IOException e) {
+                System.err.println("Failed to load window icon " + path + ": " + e.getMessage());
+            }
+        }
+        return icons.toArray(BufferedImage[]::new);
     }
 
     @Override

@@ -23,7 +23,7 @@ repositories {
 }
 
 project.ext {
-    jmeVer = '3.9.0-stable'
+    jmeVer = '3.10.0-stable'
 }
 
 project(":assets") {
@@ -116,23 +116,125 @@ fi
     }
 }
 
+// Placeholder app icons: black square + blue "M" (window + jpackage).
+// Generated under build/; window icons go on the classpath as /Icons/icon-N.png.
+tasks.register('generateAppIcons') {
+    def outDir = layout.buildDirectory.dir('generated-icons')
+    def resDir = layout.buildDirectory.dir('generated-resources/Icons')
+    outputs.dir(outDir)
+    outputs.dir(resDir)
+    doLast {
+        def out = outDir.get().asFile
+        def res = resDir.get().asFile
+        out.mkdirs()
+        res.mkdirs()
+        def sizes = [16, 32, 48, 64, 128, 256, 512]
+        sizes.each { int size ->
+            def img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = img.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.setColor(java.awt.Color.BLACK)
+            g.fillRect(0, 0, size, size)
+            g.setColor(new java.awt.Color(64, 128, 255))
+            def fontSize = Math.max(10, (int) (size * 0.72f))
+            g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, fontSize))
+            def fm = g.getFontMetrics()
+            def text = 'M'
+            int x = (size - fm.stringWidth(text)) / 2
+            int y = (size - fm.getHeight()) / 2 + fm.getAscent() - (int) (size * 0.04f)
+            g.drawString(text, x, y)
+            g.dispose()
+            javax.imageio.ImageIO.write(img, 'PNG', new File(out, "icon-${size}.png"))
+            // Window icons on the classpath as /Icons/icon-N.png
+            if (size in [16, 32, 128]) {
+                javax.imageio.ImageIO.write(img, 'PNG', new File(res, "icon-${size}.png"))
+            }
+        }
+        // Master PNG for Linux/macOS jpackage
+        java.nio.file.Files.copy(
+            new File(out, 'icon-512.png').toPath(),
+            new File(out, 'icon.png').toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        // Multi-resolution ICO for Windows jpackage
+        def icoSizes = [16, 32, 48, 64, 128, 256]
+        def images = icoSizes.collect { s ->
+            javax.imageio.ImageIO.read(new File(out, "icon-${s}.png"))
+        }
+        writeIco(new File(out, 'icon.ico'), images)
+        logger.lifecycle("Generated app icons under ${out} and ${res}")
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir layout.buildDirectory.dir('generated-resources')
+        }
+    }
+}
+
+static void writeIco(File file, List images) {
+    def baos = new java.io.ByteArrayOutputStream()
+    def data = new java.io.DataOutputStream(baos)
+    // ICONDIR
+    data.writeShort(0) // reserved
+    data.writeShort(1) // type = icon
+    data.writeShort(images.size())
+    def imageBytes = []
+    images.each { img ->
+        def png = new java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(img, 'PNG', png)
+        imageBytes << png.toByteArray()
+    }
+    int offset = 6 + 16 * images.size()
+    images.eachWithIndex { img, i ->
+        int w = img.width >= 256 ? 0 : img.width
+        int h = img.height >= 256 ? 0 : img.height
+        data.writeByte(w)
+        data.writeByte(h)
+        data.writeByte(0) // color count
+        data.writeByte(0) // reserved
+        data.writeShort(1) // planes
+        data.writeShort(32) // bit count
+        data.writeInt(imageBytes[i].length)
+        data.writeInt(offset)
+        offset += imageBytes[i].length
+    }
+    imageBytes.each { data.write(it) }
+    data.close()
+    file.bytes = baos.toByteArray()
+}
+
+tasks.named('processResources').configure {
+    dependsOn 'generateAppIcons'
+}
+
 tasks.register('jpackage') {
-    dependsOn 'installDist'
+    dependsOn 'installDist', 'generateAppIcons'
     doLast {
         def installLibDir = layout.buildDirectory.dir("install/${application.applicationName}/lib").get().asFile
         def outputDir = layout.buildDirectory.dir("jpackage").get().asFile
+        def iconsDir = layout.buildDirectory.dir('generated-icons').get().asFile
         outputDir.mkdirs()
 
         def os = System.getProperty("os.name").toLowerCase()
         def type
         def extraArgs = []
+        def iconFile
         if (os.contains("mac")) {
             type = "dmg"
             extraArgs += ["--java-options", "-XstartOnFirstThread"]
+            iconFile = new File(iconsDir, 'icon.png')
         } else if (os.contains("win")) {
             type = "exe"
+            iconFile = new File(iconsDir, 'icon.ico')
         } else {
             type = "deb"
+            iconFile = new File(iconsDir, 'icon.png')
+        }
+        if (iconFile.exists()) {
+            extraArgs += ["--icon", iconFile.absolutePath]
         }
 
         // jpackage's macOS bundler rejects a leading-zero major version (e.g. "0.1.0"),
