@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Mac (JDK 17+ and Android SDK):
+//   export ANDROID_HOME="$HOME/Library/Android/sdk"
+//   ./gradlew :platform-android:assembleDebug
+// APK: platform-android/build/outputs/apk/debug/platform-android-debug.apk
+// Device: ./gradlew :platform-android:installDebug
+android {
+    namespace 'com.mtsharpgrain'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mtsharpgrain'
+        minSdk 30
+        targetSdk 34
+        versionCode 2
+        versionName '0.2.0-beta'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    def jmeVer = '3.10.0-stable'
+    implementation "org.jmonkeyengine:jme3-core:$jmeVer"
+    implementation "org.jmonkeyengine:jme3-android:$jmeVer"
+    implementation "org.jmonkeyengine:jme3-android-native:$jmeVer"
+    implementation "org.jmonkeyengine:jme3-effects:$jmeVer"
+    implementation "org.jmonkeyengine:jme3-plugins:$jmeVer"
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.fragment:fragment:1.8.5'
+}
