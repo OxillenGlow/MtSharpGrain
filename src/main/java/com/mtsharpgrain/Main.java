@@ -434,6 +434,11 @@ public class Main extends SimpleApplication {
             AssetConverter.extract("/stuff/start.png", dir.resolve("start.png").toString());
             AssetConverter.extract("/mods/nostrFinder.js", dir.resolve("mod/Mtsharpgrain-Chatroom-MAIN/nostr.js").toString());
             AssetConverter.extract("/mods/rpg.js", dir.resolve("mod/RPGs/rpg.js").toString());
+            // Fun example mods
+            AssetConverter.extract("/mods/petCube/main.js", dir.resolve("mod/PetCube/main.js").toString());
+            AssetConverter.extract("/mods/rocketBoost/main.js", dir.resolve("mod/RocketBoost/main.js").toString());
+            AssetConverter.extract("/mods/starHunt/main.js", dir.resolve("mod/StarHunt/main.js").toString());
+            AssetConverter.extract("/mods/colorTrail/main.js", dir.resolve("mod/ColorTrail/main.js").toString());
             var npcs = dir.resolve("mod/npcs-MAIN");
             for (var name : java.util.List.of(
                     "simple_npcs.js",
