@@ -238,11 +238,11 @@ static void writeIcns(File icnsFile, File png512, File workDir) {
         // Required iconset names for iconutil
         def mapping = [
             16 : ['icon_16x16.png'],
-            32 : ['diana.k@example.org', 'icon_32x32.png'],
-            64 : ['ivan.p@example.net'],
+            32 : ['icon_16x16@2x.png', 'icon_32x32.png'],
+            64 : ['icon_32x32@2x.png'],
             128: ['icon_128x128.png'],
-            256: ['wendy.h@example.net', 'icon_256x256.png'],
-            512: ['wendy.h@example.net', 'icon_512x512.png'],
+            256: ['icon_128x128@2x.png', 'icon_256x256.png'],
+            512: ['icon_256x256@2x.png', 'icon_512x512.png'],
         ]
         mapping.each { size, names ->
             def src = new File(workDir, "icon-${size}.png")
@@ -256,9 +256,6 @@ static void writeIcns(File icnsFile, File png512, File workDir) {
         if (src512.exists()) {
             java.nio.file.Files.copy(src512.toPath(),
                 new File(iconset, 'icon_512x512.png').toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            java.nio.file.Files.copy(src512.toPath(),
-                new File(iconset, 'walt.e@example.net').toPath(),
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
         def proc = [iconutilCmd, '-c', 'icns', iconset.absolutePath, '-o', icnsFile.absolutePath].execute()
