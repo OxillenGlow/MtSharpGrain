@@ -54,7 +54,7 @@ function creativeInventoryDraw() {
         return;
     }
 
-    Gui.guiWord("ADD BLOCKS 2–29", 0.84, 0.90, 0, 0.016, "ci_title");
+    Gui.guiWord("ADD BLOCKS 2–29", 0.80, 0.90, 0, 0.016, "ci_title");
     Gui.guiWord("Amount:", 0.70, 0.865, 0, 0.013, "ci_amount_label");
     [1, 16, 64].forEach(function(n) {
         Gui.guiWord((ci.amount === n ? "[ " : "") + n + (ci.amount === n ? " ]" : ""),
@@ -65,13 +65,13 @@ function creativeInventoryDraw() {
         var item = ci.blocks[i];
         var col = i % 4;
         var row = Math.floor(i / 4);
-        var x = 0.665 + col * 0.087;
+        var x = 0.63 + col * 0.09;
         var y = 0.815 - row * 0.068;
         var held = Inventory.get(item[0]);
         Gui.guiWord("[" + item[0] + "] " + item[2] + " (" + held + ")",
             x, y, 0, 0.0125, "ci_block_" + item[0]);
     }
-    Gui.guiWord(ci.status, 0.84, 0.29, 0, 0.012, "ci_status");
+    Gui.guiWord(ci.status, 0.80, 0.29, 0, 0.012, "ci_status");
 }
 
 Gui.guiWord("[ Creative Inventory: CLOSE ]", 0.84, 0.94, 0, 0.018, "ci_toggle");
