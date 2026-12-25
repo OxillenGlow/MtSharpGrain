@@ -436,7 +436,7 @@ public class Main extends SimpleApplication {
             AssetConverter.extract("/mods/rpg.js", dir.resolve("mod/RPGs/rpg.js").toString());
             // Fun example mods
             AssetConverter.extract("/mods/petCube/main.js", dir.resolve("mod/PetCube/main.js").toString());
-            AssetConverter.extract("/mods/rocketBoost/main.js", dir.resolve("mod/RocketBoost/main.js").toString());
+            AssetConverter.extract("/mods/creativeInventory/main.js", dir.resolve("mod/RHT-CreativeInventory/main.js").toString());
             AssetConverter.extract("/mods/starHunt/main.js", dir.resolve("mod/StarHunt/main.js").toString());
             AssetConverter.extract("/mods/colorTrail/main.js", dir.resolve("mod/ColorTrail/main.js").toString());
             var npcs = dir.resolve("mod/npcs-MAIN");
