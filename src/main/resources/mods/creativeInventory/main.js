@@ -6,13 +6,34 @@ globalThis.CreativeInventory = {
     amount: 64,
     status: "Click a block to add it",
     blocks: [
-        [2, "Stone"], [3, "Dirt"], [4, "Grass"], [5, "Crystal Ore"],
-        [6, "Ice Sludge"], [7, "Silicon"], [8, "Sulfur"], [9, "Metal Block"],
-        [10, "Glass"], [11, "Plant"], [12, "Alien Plant"], [13, "Wood Stool"],
-        [14, "Metal Stool"], [15, "Wood Flat"], [16, "Wood Tall"], [17, "Metal Flat"],
-        [18, "Metal Tall"], [19, "Plastic Cube"], [20, "Plastic Tiny"], [21, "Plastic Tall"],
-        [22, "Plastic Sheet"], [23, "Plastic Stool"], [24, "Plastic Plant"], [25, "Plastic Py"],
-        [26, "Wood Tiny"], [27, "Metal Tiny"], [28, "Cushion Flat"], [29, "Crystal Tall"]
+        [2, "Stone", "Stone"],
+        [3, "Dirt", "Dirt"],
+        [4, "Grass", "Grass"],
+        [5, "Crystal Ore", "Crystal"],
+        [6, "Ice Sludge", "Ice"],
+        [7, "Silicon", "Silicon"],
+        [8, "Sulfur", "Sulfur"],
+        [9, "Metal Block", "Metal"],
+        [10, "Glass", "Glass"],
+        [11, "Plant", "Plant"],
+        [12, "Alien Plant", "Alien"],
+        [13, "Wood Stool", "W.Stool"],
+        [14, "Metal Stool", "M.Stool"],
+        [15, "Wood Flat", "W.Flat"],
+        [16, "Wood Tall", "W.Tall"],
+        [17, "Metal Flat", "M.Flat"],
+        [18, "Metal Tall", "M.Tall"],
+        [19, "Plastic Cube", "P.Cube"],
+        [20, "Plastic Tiny", "P.Tiny"],
+        [21, "Plastic Tall", "P.Tall"],
+        [22, "Plastic Sheet", "P.Sheet"],
+        [23, "Plastic Stool", "P.Stool"],
+        [24, "Plastic Plant", "P.Plant"],
+        [25, "Plastic Py", "P.Py"],
+        [26, "Wood Tiny", "W.Tiny"],
+        [27, "Metal Tiny", "M.Tiny"],
+        [28, "Cushion Flat", "Cushion"],
+        [29, "Crystal Tall", "Crystal T."]
     ]
 };
 
@@ -25,6 +46,7 @@ function creativeInventoryDraw() {
         Gui.guiWord("", 0.84, 0.87, 0, 0.014, "ci_qty_1");
         Gui.guiWord("", 0.84, 0.87, 0, 0.014, "ci_qty_16");
         Gui.guiWord("", 0.84, 0.87, 0, 0.014, "ci_qty_64");
+        Gui.guiWord("", 0.70, 0.865, 0, 0.013, "ci_amount_label");
         for (var i = 0; i < ci.blocks.length; i++) {
             Gui.guiWord("", 0.84, 0.80 - Math.floor(i / 4) * 0.068, 0, 0.013, "ci_block_" + ci.blocks[i][0]);
         }
@@ -46,7 +68,7 @@ function creativeInventoryDraw() {
         var x = 0.665 + col * 0.087;
         var y = 0.815 - row * 0.068;
         var held = Inventory.get(item[0]);
-        Gui.guiWord("[" + item[0] + "] " + item[1] + " (" + held + ")",
+        Gui.guiWord("[" + item[0] + "] " + item[2] + " (" + held + ")",
             x, y, 0, 0.0125, "ci_block_" + item[0]);
     }
     Gui.guiWord(ci.status, 0.84, 0.29, 0, 0.012, "ci_status");
