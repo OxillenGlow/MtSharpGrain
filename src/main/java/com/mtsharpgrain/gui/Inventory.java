@@ -339,6 +339,17 @@ public class Inventory {
 
     /** Draws a compact inventory while the player is in the world. */
     public void drawMini(IGui gui) {
+        // Subtle pixel-art panel behind the held-block icon and its count.
+        gui.imageSize(0.31f, 0.13f).imageAlpha(true)
+                .imageHAlign("center").imageVAlign("center")
+                .imageColor(new ColorRGBA(1f, 1f, 1f, 0.78f));
+        gui.image("/cc0/white_pixel.png", 0.5f, 0.12f, false);
+        gui.imageSize(0.30f, 0.12f).imageAlpha(true)
+                .imageHAlign("center").imageVAlign("center")
+                .imageColor(new ColorRGBA(0.035f, 0.045f, 0.06f, 0.78f));
+        gui.image("/cc0/white_pixel.png", 0.5f, 0.12f, false);
+        gui.imageColor(ColorRGBA.White);
+
         gui.textHAlign("center");
         gui.textVAlign("top");
         gui.textSize(0.025f);

@@ -210,7 +210,8 @@ public class Main extends SimpleApplication {
         var commandListener = new CommandListener(worldAccess, renderManagermg);
         printScript.addListener(commandListener);
 
-        check = new Check(worldAccess, blockSelector);
+        check = new Check(worldAccess, blockSelector, inventory);
+        check.setBlockOutline(blockOutline);
         if (!inputManager.hasMapping(Check.MOUSE_LEFT)) {
             inputManager.addMapping(Check.MOUSE_LEFT, new MouseButtonTrigger(MouseInput.BUTTON_LEFT));
             inputManager.addMapping(Check.MOUSE_RIGHT, new MouseButtonTrigger(MouseInput.BUTTON_RIGHT));

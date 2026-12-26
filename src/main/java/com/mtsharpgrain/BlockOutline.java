@@ -15,15 +15,17 @@ public final class BlockOutline {
 
     private final Geometry frame;
     private final Geometry flash;
+    private final Material frameMaterial;
+    private float frameFlashTime;
     private final Vector3f flashBase = new Vector3f();
     private float flashTime;
 
     public BlockOutline(AssetManager assetManager, Node root) {
         frame = new Geometry("BlockOutline", new WireBox(0.505f, 0.505f, 0.505f));
-        var line = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        line.setColor("Color", ColorRGBA.White);
-        line.getAdditionalRenderState().setWireframe(true);
-        frame.setMaterial(line);
+        frameMaterial = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+        frameMaterial.setColor("Color", ColorRGBA.White);
+        frameMaterial.getAdditionalRenderState().setWireframe(true);
+        frame.setMaterial(frameMaterial);
         frame.setCullHint(com.jme3.scene.Spatial.CullHint.Always);
         root.attachChild(frame);
 
@@ -38,6 +40,10 @@ public final class BlockOutline {
     }
 
     public void update(Camera cam, BlockSelector selector, boolean show, float tpf) {
+        if (frameFlashTime > 0f) {
+            frameFlashTime = Math.max(0f, frameFlashTime - Math.max(0f, tpf));
+            if (frameFlashTime == 0f) frameMaterial.setColor("Color", ColorRGBA.White);
+        }
         if (flashTime > 0f) {
             flashTime -= Math.max(0f, tpf);
             float k = Math.max(0.05f, flashTime / 0.22f);
@@ -64,6 +70,12 @@ public final class BlockOutline {
     public void reattach(Node root) {
         if (frame.getParent() == null) root.attachChild(frame);
         if (flash.getParent() == null) root.attachChild(flash);
+    }
+
+    /** Briefly turns the aimed-at wireframe red after a rejected placement. */
+    public void rejectFlash() {
+        frameFlashTime = 0.22f;
+        frameMaterial.setColor("Color", ColorRGBA.Red);
     }
 
     public void burst(int x, int y, int z) {
