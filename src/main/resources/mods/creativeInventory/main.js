@@ -1,10 +1,10 @@
-// Creative Inventory — quick access to every built-in block (IDs 2–29).
+// Creative Inventory — quick access to built-in blocks (IDs 2–29) and any block ID.
 // Click a block to add the selected stack size to the player's inventory.
-// The game's inventory currently supports up to 20 distinct block types.
 globalThis.CreativeInventory = {
     open: true,
     amount: 64,
-    status: "Click a block to add it",
+    selectedId: 30,
+    status: "Click a block or choose a block ID",
     blocks: [
         [2, "Stone", "Stone"],
         [3, "Dirt", "Dirt"],
@@ -37,6 +37,20 @@ globalThis.CreativeInventory = {
     ]
 };
 
+function creativeInventoryBlockName(id) {
+    if (id < 0) {
+        try {
+            var info = Matrix.getBlockNameMod(id);
+            if (info && info.length > 0 && info[0]) {
+                return info[0] + (info[1] ? " [" + info[1] + "]" : "");
+            }
+        } catch (e) {
+            // Registry may not be ready; use the numeric fallback below.
+        }
+    }
+    return "Block " + id;
+}
+
 function creativeInventoryDraw() {
     var ci = CreativeInventory;
     Gui.guiWord(ci.open ? "[ Creative Inventory: CLOSE ]" : "[ Creative Inventory: OPEN ]",
@@ -47,10 +61,14 @@ function creativeInventoryDraw() {
         Gui.guiWord("", 0.84, 0.87, 0, 0.014, "ci_qty_16");
         Gui.guiWord("", 0.84, 0.87, 0, 0.014, "ci_qty_64");
         Gui.guiWord("", 0.70, 0.865, 0, 0.013, "ci_amount_label");
+        Gui.guiWord("", 0.84, 0.36, 0, 0.014, "ci_id_label");
+        Gui.guiWord("", 0.84, 0.32, 0, 0.014, "ci_id_minus");
+        Gui.guiWord("", 0.84, 0.32, 0, 0.014, "ci_id_plus");
+        Gui.guiWord("", 0.84, 0.28, 0, 0.014, "ci_id_add");
         for (var i = 0; i < ci.blocks.length; i++) {
             Gui.guiWord("", 0.84, 0.80 - Math.floor(i / 4) * 0.068, 0, 0.013, "ci_block_" + ci.blocks[i][0]);
         }
-        Gui.guiWord("", 0.84, 0.29, 0, 0.013, "ci_status");
+        Gui.guiWord("", 0.84, 0.24, 0, 0.013, "ci_status");
         return;
     }
 
@@ -71,7 +89,21 @@ function creativeInventoryDraw() {
         Gui.guiWord("[" + item[0] + "] " + item[2] + " (" + held + ")",
             x, y, 0, 0.0125, "ci_block_" + item[0]);
     }
-    Gui.guiWord(ci.status, 0.80, 0.29, 0, 0.012, "ci_status");
+
+    Gui.guiWord("Any block ID: " + ci.selectedId + " — " + creativeInventoryBlockName(ci.selectedId),
+        0.80, 0.345, 0, 0.0125, "ci_id_label");
+    Gui.guiWord("[ - ]", 0.72, 0.305, 0, 0.015, "ci_id_minus");
+    Gui.guiWord("[ + ]", 0.80, 0.305, 0, 0.015, "ci_id_plus");
+    Gui.guiWord("[ ADD SELECTED ID ]", 0.91, 0.305, 0, 0.015, "ci_id_add");
+    Gui.guiWord(ci.status, 0.80, 0.24, 0, 0.012, "ci_status");
+}
+
+function creativeInventoryAdd(id, name) {
+    var ok = Inventory.add(id, CreativeInventory.amount);
+    CreativeInventory.status = ok
+        ? "Added " + CreativeInventory.amount + " x " + name + " (" + id + ")"
+        : "Could not add block " + id + " (inventory full or invalid amount)";
+    creativeInventoryDraw();
 }
 
 Gui.guiWord("[ Creative Inventory: CLOSE ]", 0.84, 0.94, 0, 0.018, "ci_toggle");
@@ -92,10 +124,23 @@ Engine.onTick(function() {
 
 CreativeInventory.blocks.forEach(function(item) {
     Engine.onTick(function() {
-        var ok = Inventory.add(item[0], CreativeInventory.amount);
-        CreativeInventory.status = ok
-            ? "Added " + CreativeInventory.amount + " x " + item[1]
-            : "Inventory full (20 types) or invalid amount";
-        creativeInventoryDraw();
+        creativeInventoryAdd(item[0], item[1]);
     }, "ci_block_" + item[0]);
 });
+
+Engine.onTick(function() {
+    if (CreativeInventory.selectedId > -2147483648) CreativeInventory.selectedId--;
+    CreativeInventory.status = "Selected block ID " + CreativeInventory.selectedId;
+    creativeInventoryDraw();
+}, "ci_id_minus");
+
+Engine.onTick(function() {
+    if (CreativeInventory.selectedId < 2147483647) CreativeInventory.selectedId++;
+    CreativeInventory.status = "Selected block ID " + CreativeInventory.selectedId;
+    creativeInventoryDraw();
+}, "ci_id_plus");
+
+Engine.onTick(function() {
+    var id = CreativeInventory.selectedId;
+    creativeInventoryAdd(id, creativeInventoryBlockName(id));
+}, "ci_id_add");
