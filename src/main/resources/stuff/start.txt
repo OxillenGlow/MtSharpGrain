@@ -2,11 +2,17 @@ HI, Welcome to MtSharpGrain
 
 This is a small project, you can contact me directly at oxillenglow@proton.me
 
-- WASD to move
-- Q to go up Z to go down
-- Press F to exit full screen
-- Press ESC for quick shutoff
+Keys:
+
+- WASD to move                      
+- Q/Space to go up Z/Shift to go down
+- Press F to exit full screen        
+- **G to toggle between flying and   
+normal mode**(experimental)
+- Left and Right click for break and  
+place blocks/nodes
+- Press ESC for quick shutoff       
 
 
 If you enjoy, plz tell others. Want a feature? email me or make an issue on github.
-To start, you can press the button below -->>
+To start, you can press the button below \/
