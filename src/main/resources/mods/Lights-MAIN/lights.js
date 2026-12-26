@@ -1,74 +1,113 @@
-// Lights-MAIN — point lights for CubeTiny / CubeTall / CubeFlat mesh blocks.
-// mesh: create light only if this cell does not already have one (rebuild-safe).
-// cull: destroy light when the block leaves the rendered set.
-// MAIN pack so Scene light create/destroy runs on the render thread.
+// Lights-MAIN — placeable light blocks (CubeTiny / CubeTall / CubeFlat).
+// Each placed block gets SIX point lights, one slightly outside each face,
+// so the solid mesh is lit from outside (blocks are not self-illuminating).
+// mesh: create face lights only if this cell is not already tracked (rebuild-safe).
+// cull: destroy all face lights for the cell.
 
-globalThis.BlockLights = {
+globalThis.LightBlocks = {
     byKey: Object.create(null),
-    // blockId -> { r, g, b, radius }
-    palette: {
-        // CubeTiny
-        5:  { r: 0.35, g: 0.55, b: 1.00, radius: 6.0 },  // Crystal Ore — electric blue
-        20: { r: 1.00, g: 0.95, b: 0.85, radius: 4.5 },  // Plastic Tiny — soft white
-        26: { r: 1.00, g: 0.65, b: 0.25, radius: 4.0 },  // Wooden Tiny — warm amber
-        27: { r: 0.75, g: 0.85, b: 1.00, radius: 5.0 },  // Metal Tiny — cool steel
-        // CubeTall
-        16: { r: 0.90, g: 0.55, b: 0.20, radius: 7.0 },  // Wooden Tall — torch-like
-        18: { r: 0.70, g: 0.80, b: 1.00, radius: 8.0 },  // Metal Tall — bright cool
-        21: { r: 1.00, g: 1.00, b: 0.95, radius: 6.5 },  // Plastic Tall — daylight
-        29: { r: 0.45, g: 0.75, b: 1.00, radius: 9.0 },  // Crystal Tall — strong cyan
-        // CubeFlat
-        15: { r: 1.00, g: 0.75, b: 0.35, radius: 5.5 },  // Wooden Flat — warm floor glow
-        17: { r: 0.85, g: 0.90, b: 1.00, radius: 6.0 },  // Metal Flat — pale metal
-        22: { r: 1.00, g: 0.90, b: 0.95, radius: 5.0 },  // Plastic Sheet — soft pink-white
-        28: { r: 1.00, g: 0.45, b: 0.65, radius: 5.5 }   // Cushion Flat — rose
-    }
+    // six outward face offsets from cell center
+    faces: [
+        [ 1,  0,  0],
+        [-1,  0,  0],
+        [ 0,  1,  0],
+        [ 0, -1,  0],
+        [ 0,  0,  1],
+        [ 0,  0, -1]
+    ],
+    defs: [
+        {
+            name: "CubeTiny",
+            builder: "CubeTiny",
+            // warm lamp
+            dr: 1.0, dg: 0.85, db: 0.45, da: 1.0,
+            sr: 1.0, sg: 0.95, sb: 0.7, sa: 1.0,
+            shininess: 64,
+            lightR: 1.0, lightG: 0.82, lightB: 0.4,
+            radius: 5.5,
+            faceDist: 0.28
+        },
+        {
+            name: "CubeTall",
+            builder: "CubeTall",
+            // cool cyan lantern
+            dr: 0.45, dg: 0.85, db: 1.0, da: 1.0,
+            sr: 0.7, sg: 0.95, sb: 1.0, sa: 1.0,
+            shininess: 80,
+            lightR: 0.45, lightG: 0.85, lightB: 1.0,
+            radius: 8.0,
+            faceDist: 0.52
+        },
+        {
+            name: "CubeFlat",
+            builder: "CubeFlat",
+            // soft magenta panel
+            dr: 1.0, dg: 0.45, db: 0.75, da: 1.0,
+            sr: 1.0, sg: 0.7, sb: 0.9, sa: 1.0,
+            shininess: 48,
+            lightR: 1.0, lightG: 0.4, lightB: 0.7,
+            radius: 6.0,
+            faceDist: 0.36
+        }
+    ]
 };
 
 function cellKey(x, y, z) {
     return x + "," + y + "," + z;
 }
 
-function lightAt(x, y, z, blockId) {
+function spawnFaceLights(x, y, z, def) {
     var k = cellKey(x, y, z);
-    var existing = BlockLights.byKey[k];
-    if (existing) {
-        // Chunk rebuild fired mesh again — keep the same light, do not recreate.
-        // Optionally refresh color if the block id at this cell changed mid-life.
-        var cfg = BlockLights.palette[blockId];
-        if (cfg && existing.id !== blockId) {
-            Scene.setLightColor(existing.handle, cfg.r, cfg.g, cfg.b);
-            Scene.setLightRadius(existing.handle, cfg.radius);
-            existing.id = blockId;
-        }
+    if (LightBlocks.byKey[k]) {
+        // mesh fired again after a chunk rebuild — keep existing lights
         return;
     }
-    var c = BlockLights.palette[blockId];
-    if (!c) return;
-    var handle = Scene.createLight("blk_light_" + k, c.r, c.g, c.b, c.radius);
-    // Center of the voxel cell in world coords
-    Scene.setPosition(handle, x + 0.5, y + 0.5, z + 0.5);
-    BlockLights.byKey[k] = { handle: handle, id: blockId };
+    var cx = x + 0.5;
+    var cy = y + 0.5;
+    var cz = z + 0.5;
+    var handles = [];
+    for (var i = 0; i < LightBlocks.faces.length; i++) {
+        var f = LightBlocks.faces[i];
+        var d = def.faceDist;
+        var handle = Scene.createLight(
+            "face_light_" + k + "_" + i,
+            def.lightR, def.lightG, def.lightB,
+            def.radius
+        );
+        Scene.setPosition(handle, cx + f[0] * d, cy + f[1] * d, cz + f[2] * d);
+        handles.push(handle);
+    }
+    LightBlocks.byKey[k] = handles;
 }
 
-function unlightAt(x, y, z) {
+function clearFaceLights(x, y, z) {
     var k = cellKey(x, y, z);
-    var existing = BlockLights.byKey[k];
-    if (!existing) return;
-    Scene.destroy(existing.handle);
-    delete BlockLights.byKey[k];
+    var handles = LightBlocks.byKey[k];
+    if (!handles) return;
+    for (var i = 0; i < handles.length; i++) {
+        Scene.destroy(handles[i]);
+    }
+    delete LightBlocks.byKey[k];
 }
 
-function bindListeners(blockId) {
-    Matrix.setListener(blockId, "mesh", function (x, y, z, id) {
-        lightAt(x, y, z, id);
+function registerLightBlock(def) {
+    var id = Matrix.addNew(
+        def.name, def.builder, "{}",
+        def.dr, def.dg, def.db, def.da,
+        def.sr, def.sg, def.sb, def.sa,
+        def.shininess
+    );
+    Matrix.setListener(id, "mesh", function (x, y, z, blockId) {
+        spawnFaceLights(x, y, z, def);
     });
-    Matrix.setListener(blockId, "cull", function (x, y, z, id) {
-        unlightAt(x, y, z);
+    Matrix.setListener(id, "cull", function (x, y, z, blockId) {
+        clearFaceLights(x, y, z);
     });
+    return id;
 }
 
-var ids = Object.keys(BlockLights.palette);
-for (var i = 0; i < ids.length; i++) {
-    bindListeners(Number(ids[i]));
+LightBlocks.ids = {};
+for (var i = 0; i < LightBlocks.defs.length; i++) {
+    var def = LightBlocks.defs[i];
+    LightBlocks.ids[def.name] = registerLightBlock(def);
 }
