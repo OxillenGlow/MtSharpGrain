@@ -434,6 +434,7 @@ public class Main extends SimpleApplication {
             AssetConverter.extract("/stuff/start.png", dir.resolve("start.png").toString());
             AssetConverter.extract("/mods/nostrFinder.js", dir.resolve("mod/Mtsharpgrain-Chatroom-MAIN/nostr.js").toString());
             AssetConverter.extract("/mods/rpg.js", dir.resolve("mod/RPGs/rpg.js").toString());
+            AssetConverter.extract("/mods/Lights-MAIN/lights.js", dir.resolve("mod/Lights-MAIN/lights.js").toString());
             // Fun example mods
             AssetConverter.extract("/mods/petCube/main.js", dir.resolve("mod/PetCube/main.js").toString());
             AssetConverter.extract("/mods/creativeInventory/main.js", dir.resolve("mod/CreativeInventory/main.js").toString());
