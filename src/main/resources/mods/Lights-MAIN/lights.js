@@ -1,7 +1,8 @@
 // Lights-MAIN — placeable light blocks (CubeTiny / CubeTall / CubeFlat).
 // Each placed block gets SIX point lights, one slightly outside each face,
 // so the solid mesh is lit from outside (blocks are not self-illuminating).
-// mesh: create face lights only if this cell is not already tracked (rebuild-safe).
+// mesh: keep existing lights only if this cell is still the same blockId (rebuild-safe).
+//       if the type changed without a prior cull, destroy and recreate.
 // cull: destroy all face lights for the cell.
 
 globalThis.LightBlocks = {
@@ -56,11 +57,22 @@ function cellKey(x, y, z) {
     return x + "," + y + "," + z;
 }
 
-function spawnFaceLights(x, y, z, def) {
+function destroyHandles(handles) {
+    if (!handles) return;
+    for (var i = 0; i < handles.length; i++) {
+        Scene.destroy(handles[i]);
+    }
+}
+
+function spawnFaceLights(x, y, z, def, blockId) {
     var k = cellKey(x, y, z);
-    if (LightBlocks.byKey[k]) {
-        // mesh fired again after a chunk rebuild — keep existing lights
-        return;
+    var existing = LightBlocks.byKey[k];
+    if (existing) {
+        // Same type still here (typical chunk rebuild) — keep lights, no flicker.
+        if (existing.blockId === blockId) return;
+        // Type changed without a prior cull — drop stale face lights first.
+        destroyHandles(existing.handles);
+        delete LightBlocks.byKey[k];
     }
     var cx = x + 0.5;
     var cy = y + 0.5;
@@ -77,16 +89,14 @@ function spawnFaceLights(x, y, z, def) {
         Scene.setPosition(handle, cx + f[0] * d, cy + f[1] * d, cz + f[2] * d);
         handles.push(handle);
     }
-    LightBlocks.byKey[k] = handles;
+    LightBlocks.byKey[k] = { handles: handles, blockId: blockId };
 }
 
 function clearFaceLights(x, y, z) {
     var k = cellKey(x, y, z);
-    var handles = LightBlocks.byKey[k];
-    if (!handles) return;
-    for (var i = 0; i < handles.length; i++) {
-        Scene.destroy(handles[i]);
-    }
+    var existing = LightBlocks.byKey[k];
+    if (!existing) return;
+    destroyHandles(existing.handles);
     delete LightBlocks.byKey[k];
 }
 
@@ -98,7 +108,7 @@ function registerLightBlock(def) {
         def.shininess
     );
     Matrix.setListener(id, "mesh", function (x, y, z, blockId) {
-        spawnFaceLights(x, y, z, def);
+        spawnFaceLights(x, y, z, def, blockId);
     });
     Matrix.setListener(id, "cull", function (x, y, z, blockId) {
         clearFaceLights(x, y, z);
