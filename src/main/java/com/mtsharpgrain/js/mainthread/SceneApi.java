@@ -59,9 +59,10 @@ public class SceneApi {
      * to rootNode, so this works as-is for cubes attached anywhere under
      * rootNode (light lists are inherited down the scene graph). If a script
      * ever builds a scene graph that isn't under rootNode, it won't be lit.
-     * Shadows: ShadowMode defaults to Inherit, and Main.java sets
-     * CastAndReceive on rootNode, so cubes attached under handle 0 (rootNode)
-     * will cast/receive shadows automatically; cubes attached elsewhere won't
+     * Shadows: ShadowMode defaults to Inherit. While sun shadows are on, Main
+     * sets CastAndReceive on rootNode, so cubes under handle 0 cast and receive.
+     * Settings can turn sun shadows off, which removes the shadow renderer and
+     * sets rootNode to ShadowMode.Off. Cubes attached elsewhere won't cast
      * unless that subtree's root also gets a ShadowMode set.
      */
     @HostAccess.Export

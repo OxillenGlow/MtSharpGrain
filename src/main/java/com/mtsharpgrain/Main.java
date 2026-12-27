@@ -40,12 +40,17 @@ import static java.lang.System.out;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.Locale;
-import com.tools.SystemStats;
+import com.jme3.renderer.queue.RenderQueue.ShadowMode;
+import com.jme3.shadow.DirectionalLightShadowRenderer;
+import java.util.Properties;
 
 public class Main extends SimpleApplication {
 
     public static String version = "v0.2.0(beta?)";
     public static int VIEW_DISTANCE = 6;
+    /** False removes the sun shadow renderer so the shadow passes do not run. */
+    public static boolean SUN_SHADOWS = true;
+    private DirectionalLightShadowRenderer sunShadows;
     private com.mtsharpgrain.RenderManager renderManagermg;
     private BlockSelector blockSelector;
     private WorldAccess worldAccess;
@@ -150,12 +155,8 @@ public class Main extends SimpleApplication {
             }
             return cam.getLocation();
         });
-        var dlsr = new com.jme3.shadow.DirectionalLightShadowRenderer(assetManager, 2048, 2);
-        dlsr.setLight(this.sunObject.getLight());
-        dlsr.setShadowZExtend(200f);
-        dlsr.setShadowZFadeLength(20f);
-        viewPort.addProcessor(dlsr);
-        rootNode.setShadowMode(com.jme3.renderer.queue.RenderQueue.ShadowMode.CastAndReceive);
+        loadClientSettings();
+        applySunShadows();
 
         atmosphere = new Atmosphere();
         atmosphere.attach(this, rootNode);
@@ -485,5 +486,82 @@ public class Main extends SimpleApplication {
         loaded = false;
         worldDir = null;
         GameState.navigateTo("launcher");
+    }
+
+    /** Chunk radius around the player. Clamped to the same 1..9 range the settings screen uses. */
+    public static void setViewDistance(int distance) {
+        VIEW_DISTANCE = Math.clamp(distance, 1, 9);
+        saveClientSettings();
+    }
+
+    /**
+     * Turn sun shadow maps on or off. Off drops the {@link DirectionalLightShadowRenderer}
+     * from the viewport (no shadow-map passes) and stops the scene inheriting cast/receive.
+     */
+    public static void setSunShadowsEnabled(boolean enabled) {
+        SUN_SHADOWS = enabled;
+        saveClientSettings();
+        if (INSTANCE != null) INSTANCE.applySunShadows();
+    }
+
+    private void applySunShadows() {
+        if (SUN_SHADOWS) {
+            if (sunShadows == null) {
+                var dlsr = new DirectionalLightShadowRenderer(assetManager, 2048, 2);
+                dlsr.setLight(sunObject.getLight());
+                dlsr.setShadowZExtend(200f);
+                dlsr.setShadowZFadeLength(20f);
+                viewPort.addProcessor(dlsr);
+                sunShadows = dlsr;
+            }
+            rootNode.setShadowMode(ShadowMode.CastAndReceive);
+        } else {
+            if (sunShadows != null) {
+                viewPort.removeProcessor(sunShadows);
+                sunShadows = null;
+            }
+            rootNode.setShadowMode(ShadowMode.Off);
+        }
+    }
+
+    private static Path clientSettingsPath() {
+        return Path.of(System.getProperty("user.home"), ".mtsharpgrain", "client.properties");
+    }
+
+    private static void loadClientSettings() {
+        var file = clientSettingsPath();
+        if (!Files.exists(file)) return;
+        var props = new Properties();
+        try (var in = Files.newInputStream(file)) {
+            props.load(in);
+        } catch (IOException e) {
+            System.err.println("[Main] client settings: " + e.getMessage());
+            return;
+        }
+        var rawDist = props.getProperty("viewDistance");
+        if (rawDist != null) {
+            try {
+                VIEW_DISTANCE = Math.clamp(Integer.parseInt(rawDist.trim()), 1, 9);
+            } catch (NumberFormatException e) {
+                System.err.println("[Main] bad viewDistance: " + rawDist);
+            }
+        }
+        var rawShadows = props.getProperty("sunShadows");
+        if (rawShadows != null) SUN_SHADOWS = Boolean.parseBoolean(rawShadows.trim());
+    }
+
+    private static void saveClientSettings() {
+        var file = clientSettingsPath();
+        var props = new Properties();
+        props.setProperty("viewDistance", Integer.toString(VIEW_DISTANCE));
+        props.setProperty("sunShadows", Boolean.toString(SUN_SHADOWS));
+        try {
+            Files.createDirectories(file.getParent());
+            try (var out = Files.newOutputStream(file)) {
+                props.store(out, "MtSharpGrain client");
+            }
+        } catch (IOException e) {
+            System.err.println("[Main] client settings save: " + e.getMessage());
+        }
     }
 }
