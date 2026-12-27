@@ -40,6 +40,7 @@ public class Master {
     private static boolean hoverHelp = false;
     private static boolean hoverGithub = false;
     private static boolean hoverWebsite = false;
+    private static boolean hoverSettings = false;
     
     public static void init(SquareIGui gui, InputManager inputManager, AppStateManager stateManager){
    
@@ -96,7 +97,6 @@ public class Master {
             drawPersistentNav(gui, path);
             modPackManager.disableAllDrawing();
             drawBGandButtons(gui);
-            drawViewDistanceSelector(gui);
             drawSavedModsList(gui, modPackManager);
             inventory.draw(gui);
             drawConsole(gui);
@@ -133,6 +133,10 @@ public class Master {
             drawModDetail(gui, modPackManager, packName);
             // The ONLY place a mod's own GuiApi elements are allowed to draw.
             modPackManager.setOnlyDrawing(packName);
+        } else if ("home/settings".equals(path)) {
+            drawPersistentNav(gui, path);
+            if (modPackManager != null) modPackManager.disableAllDrawing();
+            drawSettings(gui);
         } else if ("startscreen".equals(path)) {
             modPackManager.disableAllDrawing();
             drawStartScreen(gui);
@@ -140,7 +144,6 @@ public class Master {
             // Unknown/stale path (e.g. saved from an old session) — fall back to home.
             GameState.navigateTo("home");
             drawSavedModsList(gui, modPackManager);
-            drawViewDistanceSelector(gui);
             modPackManager.disableAllDrawing();
             inventory.draw(gui);
         }
@@ -250,6 +253,20 @@ public class Master {
             return true;
         });
         if (hoverWebsite) tooltip(gui, openedI ? "Opened!" : "Itch.io page", bx, byWebsite);
+
+        // Sits with the right-hand button rail; opens the settings screen.
+        float bySettings = 0.61f;
+        gui.imageSize(0.05f, 0.05f).imageAlpha(true)
+           .imageHAlign("center").imageVAlign("center");
+        gui.image("/self/GearB.png", bx, bySettings, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_IN) hoverSettings = true;
+            if (event == IGuiMouseEvent.MOUSE_OUT) hoverSettings = false;
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
+                GameState.navigateTo("home/settings");
+            }
+            return true;
+        });
+        if (hoverSettings) tooltip(gui, "Settings", bx, bySettings);
     }
 
     private static void pixelPanel(SquareIGui gui, float x, float y, float width, float height, ColorRGBA tint) {
@@ -316,35 +333,44 @@ public class Master {
         });
     }
     
-    private static void drawViewDistanceSelector(SquareIGui gui) {
-        gui.textHAlign("center");
-        gui.textVAlign("bottom");
-        gui.textSize(0.02f);
+    private static void drawSettings(SquareIGui gui) {
+        gui.imageColor(ColorRGBA.White);
+        gui.imageSize(1.1f, 1f).imageAlpha(true).imageHAlign("left").imageVAlign("center");
+        gui.image("/self/bkg.png", 0f, 0.5f, false);
+        pixelPanel(gui, 0.46f, 0.52f, 0.78f, 0.50f, new ColorRGBA(0f, 0f, 0f, 0.42f));
 
-        // Anchor point for the whole widget (just above the block-type row)
-        float centerX = 0.3f;
-        float baseY   = 0.05f;
+        gui.textHAlign("center").textVAlign("center");
+        gui.textSize(0.04f).textColor(ColorRGBA.White);
+        gui.text("Settings", 0.46f, 0.70f, null);
+
+        float yDist = 0.56f;
+        gui.textSize(0.032f).textColor(ColorRGBA.Blue);
+        gui.text("[-]", 0.16f, yDist, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) Main.setViewDistance(Main.VIEW_DISTANCE - 1);
+            return true;
+        });
+        gui.textColor(ColorRGBA.White);
+        gui.text("Render distance: " + Main.VIEW_DISTANCE, 0.46f, yDist, null);
         gui.textColor(ColorRGBA.Blue);
-        gui.textSize(0.04f);
-        gui.text("View distance: "+String.valueOf(Main.VIEW_DISTANCE), centerX, baseY, null);
-
-
-        gui.text("[+]", centerX + 0.21f, baseY, (event, arg) -> {
-            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
-                if (Main.VIEW_DISTANCE < 9) Main.VIEW_DISTANCE++;
-            }
+        gui.text("[+]", 0.76f, yDist, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) Main.setViewDistance(Main.VIEW_DISTANCE + 1);
             return true;
         });
+        gui.textSize(0.018f).textColor(ColorRGBA.Gray);
+        gui.text("chunks around you (1-9)", 0.46f, 0.50f, null);
 
-        // ── Down arrow (decrease view distance) ───────────────────────────
-        gui.text("[-]", centerX - 0.21f, baseY, (event, arg) -> {
-            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) {
-                if (Main.VIEW_DISTANCE > 1) Main.VIEW_DISTANCE--;
-            }
+        var on = Main.SUN_SHADOWS;
+        gui.textSize(0.032f).textColor(on ? ColorRGBA.Green : ColorRGBA.Red);
+        gui.text("Sun shadows: [" + (on ? "ON" : "OFF") + "]", 0.46f, 0.40f, (event, arg) -> {
+            if (event == IGuiMouseEvent.MOUSE_PRESSED_LEFT) Main.setSunShadowsEnabled(!Main.SUN_SHADOWS);
             return true;
         });
+        gui.textSize(0.02f).textColor(ColorRGBA.Gray);
+        gui.text(on ? "Shadow maps on. Looks better, costs frames."
+                    : "Shadow pass off. No sun shadows, higher FPS.",
+                0.46f, 0.33f, null);
     }
-    
+   
     // ── home/modview: table of mods with enable/disable ────────────────
     private static void drawModTable(String worldName, SquareIGui gui, ModPackManager modPackManager) {
         String effectiveWorldName = (worldName == null || worldName.isEmpty()) ? "my_world" : worldName;
