@@ -376,7 +376,7 @@ public class Inventory {
                 }
             }
         } else {
-            gui.text("**No block selected**, press [F] and select from [INVENTORY]", 0.5f, 0.1f, null);
+            gui.textScreen("**No block selected**- press [F] and select from [BACKPACK]", 0.5f, 0.1f, null);
         }
     }
 
