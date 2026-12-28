@@ -1,6 +1,6 @@
 package com.mtsharpgrain.gui;
 
-import com.jme.igui.IGui;
+import com.mtsharpgrain.gui.SquareIGui;
 import com.jme.igui.IGuiMouseEvent;
 import com.jme3.math.ColorRGBA;
 import com.mtsharpgrain.node.BlockRegistry;
@@ -240,7 +240,7 @@ public class Inventory {
      * Draws the fallback clouds icon for blocks without dedicated artwork,
      * tinted with the block's diffuse colour and labelled with its initial.
      */
-    private static void drawModBlockIcon(IGui gui, int blockId, float x, float y,
+    private static void drawModBlockIcon(SquareIGui gui, int blockId, float x, float y,
                                          float size, boolean mini) {
         ColorRGBA tint = blockColor(blockId);
         if (mini) {
@@ -270,7 +270,7 @@ public class Inventory {
     }
 
     /** Draws the list on the left side of the home screen. Click a row to select it. */
-    public void draw(IGui gui) {
+    public void draw(SquareIGui gui) {
         gui.textHAlign("left");
         gui.textVAlign("top");
 
@@ -338,7 +338,7 @@ public class Inventory {
     }
 
     /** Draws a compact inventory while the player is in the world. */
-    public void drawMini(IGui gui) {
+    public void drawMini(SquareIGui gui) {
         // Subtle pixel-art panel behind the held-block icon and its count.
         gui.imageSize(0.31f, 0.13f).imageAlpha(true)
                 .imageHAlign("center").imageVAlign("center")

@@ -95,7 +95,7 @@ public class Main extends SimpleApplication {
         settings.setSamples(4);
         // jME 3.10 default is ANGLE GLES3; set explicitly to match the Initializer desktop launcher
         settings.setRenderer(AppSettings.ANGLE_GLES3);
-        settings.setIcons(loadWindowIcons());
+        //settings.setIcons(loadWindowIcons()); this is just weird, it blacks out the game on my computer
         var app = new Main();
         app.setSettings(settings);
         app.setShowSettings(false);
@@ -120,6 +120,7 @@ public class Main extends SimpleApplication {
 
     @Override
     public void simpleInitApp() {
+        out.println("here2");
         INSTANCE = this;
         loaded = false;
         GameState.guiState = "launcher";

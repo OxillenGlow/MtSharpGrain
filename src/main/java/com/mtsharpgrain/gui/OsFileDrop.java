@@ -2,33 +2,29 @@ package com.mtsharpgrain.gui;
 
 import com.jme3.app.Application;
 import com.jme3.system.lwjgl.LwjglWindow;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWDropCallback;
+import org.lwjgl.sdl.SDL_Event;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-/** OS drag-and-drop onto the game window. GLFW allows one drop callback; jME 3.9 does not set one. */
+import static org.lwjgl.sdl.SDLEvents.SDL_EVENT_DROP_FILE;
+
+/** OS drag-and-drop onto the game window. jME 3.10 uses SDL3 (not GLFW). */
 public final class OsFileDrop {
     private OsFileDrop() {}
 
     private static final ConcurrentLinkedQueue<Path> QUEUE = new ConcurrentLinkedQueue<>();
-    private static GLFWDropCallback callback;
     private static boolean installed;
 
     public static void install(Application app) {
         if (installed || app == null || !(app.getContext() instanceof LwjglWindow window)) return;
-        var handle = window.getWindowHandle();
-        if (handle == 0L) return;
-        callback = GLFWDropCallback.create((win, count, names) -> {
-            for (int i = 0; i < count; i++) {
-                var name = GLFWDropCallback.getName(names, i);
-                if (name != null && !name.isBlank()) QUEUE.add(Path.of(name));
-            }
+        window.registerSdlEventListener((SDL_Event event) -> {
+            if (event.type() != SDL_EVENT_DROP_FILE) return;
+            var name = event.drop().dataString();
+            if (name != null && !name.isBlank()) QUEUE.add(Path.of(name));
         });
-        GLFW.glfwSetDropCallback(handle, callback);
         installed = true;
     }
 
