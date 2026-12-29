@@ -293,22 +293,22 @@ public final class FileTree {
 
         gui.textHAlign("left").textVAlign("center").textSize(0.022f).textColor(ColorRGBA.White);
         var crumbText = crumb();
-        if (crumbText.length() > 42) crumbText = "…" + crumbText.substring(crumbText.length() - 41);
+        if (crumbText.length() > 26) crumbText = "…" + crumbText.substring(crumbText.length() - 25);
         gui.text(crumbText, left + 0.012f, top - 0.022f, false);
         gui.textHAlign("right").textSize(0.022f).textColor(ColorRGBA.Yellow);
-        label(gui, "[+folder]", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
+        label(gui, "Folder", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
         gui.textColor(ColorRGBA.Cyan);
-        label(gui, "[+file]", split - 0.092f, top - 0.022f, () -> createFile(currentDir(), "untitled.js", "// new script\n"));
+        label(gui, "File", split - 0.092f, top - 0.022f, () -> createFile(currentDir(), "untitled.js", "// new script\n"));
         gui.textColor(ColorRGBA.Gray);
-        label(gui, "[OS]", split - 0.166f, top - 0.022f, () -> AiGeneratedTools.openFolder(currentDir()));
+        label(gui, "OS", split - 0.166f, top - 0.022f, () -> AiGeneratedTools.openFolder(currentDir()));
         gui.textColor(ColorRGBA.White);
-        label(gui, "[Reveal]", split - 0.232f, top - 0.022f, () -> revealSelected());
+        label(gui, "Reveal", split - 0.232f, top - 0.022f, () -> revealSelected());
         gui.textColor(ColorRGBA.Yellow);
-        label(gui, "[Dup]", split - 0.315f, top - 0.022f, () -> duplicateSelected());
+        label(gui, "Dup", split - 0.315f, top - 0.022f, () -> duplicateSelected());
         gui.textColor(ColorRGBA.Cyan);
-        label(gui, "[Copy]", split - 0.378f, top - 0.022f, () -> copySelected());
+        label(gui, "Copy", split - 0.378f, top - 0.022f, () -> copySelected());
         gui.textColor(clipboard == null ? ColorRGBA.Gray : ColorRGBA.Green);
-        label(gui, "[Paste]", split - 0.444f, top - 0.022f, () -> pasteClipboard());
+        label(gui, "Paste", split - 0.444f, top - 0.022f, () -> pasteClipboard());
 
         hits.clear();
         int from = (int) scroll;
@@ -368,10 +368,10 @@ public final class FileTree {
 
         gui.textHAlign("left").textSize(0.022f).textColor(ColorRGBA.Gray);
         var foot = status == null ? "" : status;
-        if (foot.length() > 78) foot = foot.substring(0, 76) + "…";
-        gui.text(foot, left + 0.012f, bot + 0.028f, false);
+        if (foot.length() > 46) foot = foot.substring(0, 44) + "…";
+        gui.text(foot, left + 0.012f, bot + 0.040f, false);
         gui.textColor(confirmDelete ? ColorRGBA.Red : ColorRGBA.Gray);
-        label(gui, confirmDelete ? "[Really delete?]" : "[Delete]", left + 0.70f, bot + 0.028f, FileTree::deleteSelected);
+        label(gui, confirmDelete ? "[Really delete?]" : "[Delete]", left + 0.70f, bot + 0.040f, FileTree::deleteSelected);
 
         // backpack
         gui.textHAlign("center").textSize(0.022f).textColor(ColorRGBA.White);
@@ -384,7 +384,7 @@ public final class FileTree {
             boolean on = fileDrag && hand != null && hand.equals(p);
             gui.textHAlign("left").textSize(0.022f).textColor(on ? ColorRGBA.Yellow : ColorRGBA.White);
             var n = name(p);
-            if (n.length() > 18) n = n.substring(0, 16) + "…";
+            if (n.length() > 12) n = n.substring(0, 10) + "…";
             gui.text(n, split + 0.012f, by, false);
             by -= 0.032f;
         }
@@ -397,7 +397,7 @@ public final class FileTree {
         }
 
         gui.textHAlign("left").textSize(0.022f).textColor(new ColorRGBA(0.65f, 0.70f, 0.75f, 1f));
-        gui.text("scroll: wheel, scrollbar, or drag empty space    move: drag a row onto a folder", left + 0.012f, bot + 0.010f, false);
+        gui.text("Scroll: wheel / bar / empty-space drag", left + 0.012f, bot + 0.012f, false);
     }
 
     public static void frame() {
