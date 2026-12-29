@@ -35,7 +35,7 @@ import java.util.Set;
 public final class FileTree {
     private FileTree() {}
 
-    private static final float ROW = 0.030f;
+    private static final float ROW = 0.038f;
     private static final int BACKPACK_MAX = 14;
 
     private static Path root;
@@ -291,11 +291,11 @@ public final class FileTree {
         panel(gui, (left + split) * 0.5f, cy, split - left, h, new ColorRGBA(0.08f, 0.10f, 0.13f, 0.94f));
         panel(gui, (split + right) * 0.5f, cy, right - split - 0.008f, h, new ColorRGBA(0.07f, 0.09f, 0.12f, 0.94f));
 
-        gui.textHAlign("left").textVAlign("center").textSize(0.013f).textColor(ColorRGBA.White);
+        gui.textHAlign("left").textVAlign("center").textSize(0.022f).textColor(ColorRGBA.White);
         var crumbText = crumb();
         if (crumbText.length() > 42) crumbText = "…" + crumbText.substring(crumbText.length() - 41);
         gui.text(crumbText, left + 0.012f, top - 0.022f, false);
-        gui.textHAlign("right").textSize(0.013f).textColor(ColorRGBA.Yellow);
+        gui.textHAlign("right").textSize(0.022f).textColor(ColorRGBA.Yellow);
         label(gui, "[+folder]", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
         gui.textColor(ColorRGBA.Cyan);
         label(gui, "[+file]", split - 0.092f, top - 0.022f, () -> createFile(currentDir(), "untitled.js", "// new script\n"));
@@ -326,17 +326,20 @@ public final class FileTree {
             var bg = hit.path != null && hit.path.equals(selected)
                     ? new ColorRGBA(0.20f, 0.32f, 0.48f, 0.85f)
                     : isHoverTarget ? new ColorRGBA(0.18f, 0.38f, 0.22f, 0.80f)
+                    : over ? new ColorRGBA(0.22f, 0.30f, 0.40f, 0.38f)
                     : (i % 2 == 0 ? new ColorRGBA(1f, 1f, 1f, 0.03f) : new ColorRGBA(0f, 0f, 0f, 0.0f));
             if (bg.a > 0f) panel(gui, (left + split) * 0.5f - 0.008f, y, (split - left) - 0.028f, ROW * 0.92f, bg);
 
             float x = left + 0.012f + hit.depth * 0.018f;
-            gui.textHAlign("left").textVAlign("center").textSize(0.015f);
+            gui.textHAlign("left").textVAlign("center").textSize(0.022f);
             if (hit.kind == Kind.HINT) {
                 gui.textColor(ColorRGBA.Yellow);
                 gui.text(hit.hint, x, y, false);
             } else {
                 var arrow = hit.kind == Kind.DIR ? (hit.open ? "▾ " : "▸ ") : "  ";
-                gui.textColor(hit.kind == Kind.DIR ? ColorRGBA.Cyan : ColorRGBA.White);
+                gui.textColor(hit.kind == Kind.DIR
+                        ? new ColorRGBA(0.35f, 0.68f, 1f, 1f)
+                        : new ColorRGBA(0.35f, 1f, 0.55f, 1f));
                 var label = arrow + name(hit.path);
                 if (fileDrag && hand != null && hand.equals(hit.path)) label = "▹ " + label;
                 gui.text(label, x, y, false);
@@ -363,7 +366,7 @@ public final class FileTree {
             panel(gui, split - 0.008f, thumbY, 0.008f, thumbH, new ColorRGBA(0.75f, 0.82f, 0.90f, 0.55f));
         }
 
-        gui.textHAlign("left").textSize(0.013f).textColor(ColorRGBA.Gray);
+        gui.textHAlign("left").textSize(0.022f).textColor(ColorRGBA.Gray);
         var foot = status == null ? "" : status;
         if (foot.length() > 78) foot = foot.substring(0, 76) + "…";
         gui.text(foot, left + 0.012f, bot + 0.028f, false);
@@ -371,29 +374,29 @@ public final class FileTree {
         label(gui, confirmDelete ? "[Really delete?]" : "[Delete]", left + 0.70f, bot + 0.028f, FileTree::deleteSelected);
 
         // backpack
-        gui.textHAlign("center").textSize(0.015f).textColor(ColorRGBA.White);
+        gui.textHAlign("center").textSize(0.022f).textColor(ColorRGBA.White);
         gui.text("Backpack", (split + right) * 0.5f, top - 0.022f, false);
-        gui.textSize(0.012f).textColor(ColorRGBA.Gray);
+        gui.textSize(0.022f).textColor(ColorRGBA.Gray);
         gui.text("drop here to hold", (split + right) * 0.5f, top - 0.042f, false);
         float by = top - 0.07f;
         for (int i = 0; i < backpack.size() && by > bot + 0.06f; i++) {
             var p = backpack.get(i);
             boolean on = fileDrag && hand != null && hand.equals(p);
-            gui.textHAlign("left").textSize(0.013f).textColor(on ? ColorRGBA.Yellow : ColorRGBA.White);
+            gui.textHAlign("left").textSize(0.022f).textColor(on ? ColorRGBA.Yellow : ColorRGBA.White);
             var n = name(p);
             if (n.length() > 18) n = n.substring(0, 16) + "…";
             gui.text(n, split + 0.012f, by, false);
             by -= 0.032f;
         }
-        gui.textHAlign("center").textSize(0.013f).textColor(ColorRGBA.Gray);
+        gui.textHAlign("center").textSize(0.022f).textColor(ColorRGBA.Gray);
         label(gui, "[Clear]", (split + right) * 0.5f, bot + 0.028f, backpack::clear);
 
         if (fileDrag && hand != null) {
-            gui.textHAlign("left").textSize(0.015f).textColor(ColorRGBA.Yellow);
+            gui.textHAlign("left").textSize(0.022f).textColor(ColorRGBA.Yellow);
             gui.text(name(hand), mx + 0.012f, my + 0.012f, false);
         }
 
-        gui.textHAlign("left").textSize(0.012f).textColor(new ColorRGBA(0.65f, 0.70f, 0.75f, 1f));
+        gui.textHAlign("left").textSize(0.022f).textColor(new ColorRGBA(0.65f, 0.70f, 0.75f, 1f));
         gui.text("scroll: wheel, scrollbar, or drag empty space    move: drag a row onto a folder", left + 0.012f, bot + 0.010f, false);
     }
 
