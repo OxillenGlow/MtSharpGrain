@@ -336,7 +336,7 @@ public class Main extends SimpleApplication {
         }
 
         gui.textFontStyle("bold");
-        gui.textSize(0.022f).textColor(ColorRGBA.White)
+        gui.textSize(0.02f).textColor(ColorRGBA.White)
                 .textHAlign("right").textVAlign("bottom");
         gui.textScreen(statsLine, 1f, 0.012f);
     }
