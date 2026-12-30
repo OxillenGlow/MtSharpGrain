@@ -1,5 +1,6 @@
 package com.mtsharpgrain.gui;
 
+import com.jme3.app.SimpleApplication;
 import com.jme3.input.FlyByCamera;
 import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
@@ -9,6 +10,7 @@ import com.jme3.input.controls.KeyTrigger;
 public class FlyCamToggle implements ActionListener {
 
     private static final String TOGGLE_FLYCAM = "ToggleFlyCam";
+    private static final String ESCAPE_QUIT = "EscapeQuit";
     private final FlyByCamera flyCam;
     private final InputManager inputManager;
     private static FlyCamToggle instance; // a static pointer for the object
@@ -18,10 +20,14 @@ public class FlyCamToggle implements ActionListener {
         this.inputManager = inputManager;
         instance = this;   // save it to static
 
-        inputManager.addMapping(TOGGLE_FLYCAM,
-            new KeyTrigger(KeyInput.KEY_F),
-            new KeyTrigger(KeyInput.KEY_ESCAPE));
-        inputManager.addListener(this, TOGGLE_FLYCAM);
+        // Remove SimpleApplication's default Escape → quit so we own Escape fully.
+        if (inputManager.hasMapping(SimpleApplication.INPUT_MAPPING_EXIT)) {
+            inputManager.deleteMapping(SimpleApplication.INPUT_MAPPING_EXIT);
+        }
+
+        inputManager.addMapping(TOGGLE_FLYCAM, new KeyTrigger(KeyInput.KEY_F));
+        inputManager.addMapping(ESCAPE_QUIT, new KeyTrigger(KeyInput.KEY_ESCAPE));
+        inputManager.addListener(this, TOGGLE_FLYCAM, ESCAPE_QUIT);
 
         // Same actions as the stock fly keys: Q rises, Z lowers.
         inputManager.addMapping(com.jme3.input.CameraInput.FLYCAM_RISE, new KeyTrigger(KeyInput.KEY_SPACE));
@@ -36,7 +42,7 @@ public class FlyCamToggle implements ActionListener {
     public static void enterPlayMode() {
         if (instance == null) return;
         if (instance.flyCam.isEnabled()) return; // already playing
-    
+
         instance.flyCam.setEnabled(true);
         GameState.setokPlace(true);
         GameState.enterPlay();
@@ -47,19 +53,23 @@ public class FlyCamToggle implements ActionListener {
 
     @Override
     public void onAction(String name, boolean isPressed, float tpf) {
-        if (TOGGLE_FLYCAM.equals(name) && !isPressed) {
-            // Only allow F to *exit* play mode. Entering is done via the Play button.
-            if (!flyCam.isEnabled()) {
-                return; // already in menu / not in play → ignore F
+        if (isPressed) return; // only act on release
+
+        if (TOGGLE_FLYCAM.equals(name) || ESCAPE_QUIT.equals(name)) {
+            if (flyCam.isEnabled()) {
+                // Exit play — same path for F and Escape
+                flyCam.setEnabled(false);
+                GameState.setokPlace(false);
+                GameState.exitPlay();
+                inputManager.setCursorVisible(true);
+                System.out.println("FlyCam is now OFF (exited play via " + name + ")");
+                return;
             }
 
-            // Exit play
-            flyCam.setEnabled(false);
-            GameState.setokPlace(false);
-            GameState.exitPlay();
-            inputManager.setCursorVisible(true);
-
-            System.out.println("FlyCam is now OFF (exited play via F)");
+            // Not in play: Escape quits; F is ignored (enter still only via Play button)
+            if (ESCAPE_QUIT.equals(name) && com.mtsharpgrain.Main.INSTANCE != null) {
+                com.mtsharpgrain.Main.INSTANCE.stop();
+            }
         }
     }
 }
