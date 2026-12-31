@@ -374,8 +374,6 @@ public class Main extends SimpleApplication {
         gui.textFontStyle("bold");
         gui.textSize(0.02f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("bottom");
         gui.textScreen("MtSharpGrain-" + version, 1f, 0.045f, true);
-        gui.textSize(0.02f).textColor(ColorRGBA.White).textHAlign("center").textVAlign("top");
-        gui.text("Press [F] to exit full screen [Escape] to close game.", 0.5f, 1f, true);
         gui.imageSize(0.06f, 0.06f).imageAlpha(true)
            .imageHAlign("center").imageVAlign("center");
         gui.imageScreen("stuff/pointers.blue_4.png", .5f, .5f, true);
