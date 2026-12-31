@@ -92,7 +92,6 @@ public class Master {
             drawBreakPercentage(gui);
             drawConsole(gui);
             gui.textSize(0.025f).textColor(ColorRGBA.Blue).textHAlign("right").textVAlign("top");
-            gui.textScreen("Press [F] to exit full screen [Escape] to close game."+niceBlocks.charAt(((int) (System.currentTimeMillis()/100))%8), 0.9f, 1f);
         } else if ("home".equals(path)) {
             drawPersistentNav(gui, path);
             modPackManager.disableAllDrawing();
