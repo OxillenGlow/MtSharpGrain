@@ -2,7 +2,6 @@ package com.mtsharpgrain;
 
 import com.jme3.input.MouseInput;
 import com.jme3.input.controls.MouseButtonTrigger;
-import com.jme.igui.IGui;
 import com.jme3.asset.plugins.FileLocator;
 import com.mtsharpgrain.gui.SquareIGui;
 import com.jme3.app.SimpleApplication;
@@ -81,7 +80,6 @@ public class Main extends SimpleApplication {
     private ModPackManager modPackManager;
     private Atmosphere atmosphere;
     private BlockOutline blockOutline;
-    private PlayFeel playFeel;
     private float statsRefreshTimer;
     private String statsLine = "FPS: --  CPU: --  RAM: --  Screen: --";
     
@@ -163,8 +161,6 @@ public class Main extends SimpleApplication {
         atmosphere = new Atmosphere();
         atmosphere.attach(this, rootNode);
         blockOutline = new BlockOutline(assetManager, rootNode);
-        playFeel = new PlayFeel();
-        playFeel.attach(inputManager);
 
         viewPort.setBackgroundColor(new ColorRGBA(247 / 1000f, 45 / 1000f, 0f, 1f));
 
@@ -249,7 +245,6 @@ public class Main extends SimpleApplication {
         });
 
         loaded = true;
-        if (playFeel != null) playFeel.setWorld(worldAccess);
         if (blockOutline != null) blockOutline.reattach(rootNode);
         var alreadySeen = "true".equals(WorldData.get("startScreened"));
         var hasIntro = Files.exists(worldDir.resolve("start.txt")) || Files.exists(worldDir.resolve("start.png"));
@@ -301,7 +296,6 @@ public class Main extends SimpleApplication {
         }
         Vector3f trueWorldPos = cam.getLocation().subtract(rootNode.getLocalTranslation());
         renderManagermg.tick(trueWorldPos.x, trueWorldPos.y, trueWorldPos.z);
-        if (playFeel != null) playFeel.update(cam, rootNode, tpf);
         if (blockOutline != null && blockSelector != null) {
             blockOutline.update(cam, blockSelector, com.mtsharpgrain.gui.GameState.isOkPlace(), tpf);
         }
@@ -327,11 +321,9 @@ public class Main extends SimpleApplication {
             float cpu = SystemStats.processCpuPercent();
             String cpuText = cpu < 0f ? "--" : String.format(Locale.ROOT, "%.0f%%", cpu);
             int packs = modPackManager == null ? 0 : modPackManager.getSortedPackNames().size();
-            String walk = (playFeel != null && playFeel.isWalking()) ? "walk" : "fly";
             statsLine = String.format(Locale.ROOT,
-                    "fps: %.0f  cpu: %s  ram: %d/%d MB  %s  mods: %d   G walk  H home  R return",
-                    fps, cpuText, SystemStats.usedRamMb(), SystemStats.totalRamMb(),
-                    walk, packs);
+                    "fps: %.0f  cpu: %s  ram: %d/%d MB  mods: %d",
+                    fps, cpuText, SystemStats.usedRamMb(), SystemStats.totalRamMb(), packs);
             statsRefreshTimer = 0f;
         }
 
@@ -482,7 +474,6 @@ public class Main extends SimpleApplication {
         inventory = null;
         renderManagermg = null;
         ChunkMeshBuilder.clearMaterialCache();
-        if (playFeel != null) playFeel.setWorld(null);
         loaded = false;
         worldDir = null;
         GameState.navigateTo("launcher");

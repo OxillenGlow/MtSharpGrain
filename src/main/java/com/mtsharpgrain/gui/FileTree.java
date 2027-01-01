@@ -293,8 +293,8 @@ public final class FileTree {
 
         gui.textHAlign("left").textVAlign("center").textSize(0.022f).textColor(ColorRGBA.White);
         var crumbText = crumb();
-        if (crumbText.length() > 26) crumbText = "…" + crumbText.substring(crumbText.length() - 25);
-        gui.text(crumbText, left + 0.012f, top - 0.022f, false);
+        if (crumbText.length() > 36) crumbText = "…" + crumbText.substring(crumbText.length() - 35);
+        gui.text(crumbText, left, top+0.01f, false);
         gui.textHAlign("right").textSize(0.022f).textColor(ColorRGBA.Yellow);
         label(gui, "Folder", split - 0.012f, top - 0.022f, () -> createDir(currentDir(), "folder"));
         gui.textColor(ColorRGBA.Cyan);
