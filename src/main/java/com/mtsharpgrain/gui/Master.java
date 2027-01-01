@@ -652,7 +652,7 @@ public class Master {
     private static void drawStartScreen(SquareIGui gui) {
         // ── background image (fullscreen if present) ───────────────────────
         try {
-            gui.imageSize(1f, 1f)
+            gui.imageSize(2f, 1f)
                 .imageAlpha(true)
                 .imageHAlign("center")
                 .imageVAlign("center");
@@ -669,7 +669,7 @@ public class Master {
             gui.textSize(0.025f);
             try {
                 var lines = Files.readAllLines(txt);
-                float y = 0.7f;
+                float y = 0.95f;
                 for (var line : lines) {
                     gui.textScreen(line, 0.5f, y, null);
                     y -= 0.04f;

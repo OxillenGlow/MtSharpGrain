@@ -328,7 +328,7 @@ public final class FileTree {
                     : isHoverTarget ? new ColorRGBA(0.18f, 0.38f, 0.22f, 0.80f)
                     : over ? new ColorRGBA(0.22f, 0.30f, 0.40f, 0.38f)
                     : (i % 2 == 0 ? new ColorRGBA(1f, 1f, 1f, 0.03f) : new ColorRGBA(0f, 0f, 0f, 0.0f));
-            if (bg.a > 0f) panel(gui, (left + split) * 0.5f - 0.008f, y, (split - left) - 0.028f, ROW * 0.92f, bg);
+            if (bg.a > 0f) panel(gui, (left + split) * 0.5f - 0.008f, y+0.01f, (split - left) - 0.028f, ROW * 0.92f, bg);
 
             float x = left + 0.012f + hit.depth * 0.018f;
             gui.textHAlign("left").textVAlign("center").textSize(0.022f);
